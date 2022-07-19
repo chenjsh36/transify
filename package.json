@@ -1,0 +1,108 @@
+{
+	"name": "transify",
+	"displayName": "Transify",
+	"description": "Shopee transify plugin",
+	"version": "0.0.1",
+	"engines": {
+		"vscode": "^1.69.0"
+	},
+	"categories": [
+		"Other"
+	],
+	"activationEvents": [
+		"onView:transifySideBar",
+		"onCommand:transify.route2AddTransifyKeysView",
+		"onCommand:transify.getTransifyKeys"
+	],
+	"main": "./out/extension.js",
+	"contributes": {
+		"commands": [
+			{
+				"command": "transify.getTransifyKeys",
+				"title": "Get Transify Keys"
+			},
+			{
+				"command": "transify.getTransifyKeyContent",
+				"title": "Get Transify Keys Content"
+			},
+			{
+				"command": "transify.route2AddTransifyKeysView",
+				"title": "Add Transify"
+			}
+		],
+		"configuration": {
+			"title": "Transify",
+			"properties": {
+				"transify.token": {
+					"type": "string",
+					"default": "Token 1fd0ed05d0034f8006025c2ed0dcf2083d8a271d",
+					"description": "Token that created from Transify Platform.(eg: 'Token xxxxxx')"
+				}
+			}
+		},
+		"menus": {
+			"editor/context": [
+				{
+					"command": "transify.getTransifyKeys",
+					"title": "Get Transify Keys"
+				},
+				{
+					"command": "transify.getTransifyKeyContent",
+					"title": "Get Transify Keys Content"
+				},
+				{
+					"command": "transify.route2AddTransifyKeysView",
+					"title": "Add Transify"
+				}
+			]
+		},
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "transifySideBar",
+					"title": "Transify Tool",
+					"icon": "resources/package-explorer.svg",
+					"activationEvents": [
+						"onCommand:transify.route2AddTransifyKeysView",
+						"onCommand:transify.getTransifyKeyContent",
+						"onView:transifySideBar"
+					]
+				}
+			]
+		},
+		"views": {
+			"transifySideBar": [
+				{
+					"type": "webview",
+					"id": "transifySideBar",
+					"name": "Transify Tool"
+				}
+			]
+		}
+	},
+	"scripts": {
+		"vscode:prepublish": "yarn run compile",
+		"compile": "tsc -p ./",
+		"watch": "tsc -watch -p ./",
+		"pretest": "yarn run compile && yarn run lint",
+		"lint": "eslint src --ext ts",
+		"test": "node ./out/test/runTest.js"
+	},
+	"devDependencies": {
+		"@types/glob": "^7.2.0",
+		"@types/mocha": "^9.1.1",
+		"@types/node": "16.x",
+		"@types/vscode": "^1.69.0",
+		"@typescript-eslint/eslint-plugin": "^5.30.0",
+		"@typescript-eslint/parser": "^5.30.0",
+		"@vscode/test-electron": "^2.1.5",
+		"eslint": "^8.18.0",
+		"glob": "^8.0.3",
+		"mocha": "^10.0.0",
+		"typescript": "^4.7.4"
+	},
+	"dependencies": {
+		"@vscode/webview-ui-toolkit": "^1.0.0",
+		"axios": "^0.27.2"
+	}
+}
