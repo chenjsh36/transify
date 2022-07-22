@@ -100,14 +100,13 @@ export class TransifySider implements vscode.WebviewViewProvider {
     try {
       const res = await reqGetTransifyKeys({ resource });
       console.log("getTransifyKeys res:", res);
-      if (res?.status === 200) {
+      if (res?.status && res?.status >= 200 && res?.status < 300) {
         // 请求成功
         this.updateTransifyMap(resource, res?.data ?? {});
       }
     } catch (e) {
       console.log("getTransifyKeys err:", e);
     }
-
     this?._view?.webview?.postMessage({
       type: MSG_GET_TRANSIFY_KEYS,
       payload: {
@@ -178,7 +177,10 @@ export class TransifySider implements vscode.WebviewViewProvider {
                 <vscode-text-field style="width: 100%" id="search-prefix-input" autofocus value="sl_">Prefix Key</vscode-text-field>
               </div>
               <vscode-button id="search-transify-submit" >Search</vscode-button>
-              <table border="1">
+              <div>
+                <vscode-text-area id="transifyMapField">Key response</vscode-text-area>
+              </div>
+              <table border="1" id="search-transify-table">
                 <tbody>
                   <tr>
                     <th>Key （sl_xxx)</th>

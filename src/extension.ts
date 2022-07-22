@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
 import { getSelectedText } from "./utilities";
-import { HelloWorldPanel } from "./panels/HelloWorldPanel";
 import { TransifySider } from "./sidebar/TransifySidebar";
 
 export function activate(context: vscode.ExtensionContext) {
@@ -36,7 +35,7 @@ export function activate(context: vscode.ExtensionContext) {
 			() => {
 				vscode.window.showInformationMessage("transify.getTransifyKeys");
 				const selectedText = getSelectedText();
-				provider.getTransifyKeys(selectedText);
+				provider.getTransifyKeys();
 			}
 		)
 	);

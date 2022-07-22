@@ -22,10 +22,6 @@
 				"title": "Get Transify Keys"
 			},
 			{
-				"command": "transify.getTransifyKeyContent",
-				"title": "Get Transify Keys Content"
-			},
-			{
 				"command": "transify.route2AddTransifyKeysView",
 				"title": "Add Transify"
 			}
@@ -45,10 +41,6 @@
 				{
 					"command": "transify.getTransifyKeys",
 					"title": "Get Transify Keys"
-				},
-				{
-					"command": "transify.getTransifyKeyContent",
-					"title": "Get Transify Keys Content"
 				},
 				{
 					"command": "transify.route2AddTransifyKeysView",

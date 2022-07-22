@@ -72,7 +72,7 @@ function updateTransifyMap(loading, transifyMap) {
     return;
   }
   const transifyMapField = document.getElementById('transifyMapField');
-  if (transifyMapField) {
+  if (!transifyMapField) {
     return;
   }
   const val = JSON.stringify(transifyMap, null, 4);
