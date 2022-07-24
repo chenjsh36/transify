@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
-import { getSelectedText } from "../utilities";
-import { getUri } from "../utilities/getUri";
+import { getSelectedText } from "../../utils";
+import { getUri } from "../../utils/getUri";
 
 export class HelloWorldPanel {
   public static currentPanel: HelloWorldPanel | undefined;

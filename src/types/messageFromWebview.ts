@@ -1,0 +1,28 @@
+import { TransifyKeyMap } from '../apis/transify';
+
+export type MessageType = 'MSG_REQ_ADD_TRANSIFY' | 'MSG_REQ_GET_TRANSIFY' | 'MSG_REQ_RELOAD';
+
+export interface Message {
+  type: MessageType;
+  payload?: any;
+}
+
+export interface ReqAddTransifyMessage extends Message {
+  type: 'MSG_REQ_ADD_TRANSIFY';
+  payload: {
+    resource: string;
+    transifyKeyMap: TransifyKeyMap; // 支持添加复数 keys
+  };
+}
+
+export interface ReqGetTransifyMessage extends Message {
+  type: 'MSG_REQ_GET_TRANSIFY';
+  payload: {
+    resources?: string[];
+    collections?: string[];
+  };
+}
+
+export interface ReqReloadMessage extends Message {
+  type: 'MSG_REQ_RELOAD';
+}

@@ -1,0 +1,19 @@
+import React from 'react';
+import { TransifyMap } from '../../src/views/sidebar/ReactViewLoader';
+import { UseTransifyRes } from '../hooks/useTransify';
+
+export const MessagesContext = React.createContext<string[]>([]);
+
+export const CurViewContext = React.createContext<'add' | 'search'>('add');
+
+export const SelectedTextContect = React.createContext<string>('');
+
+export const TransifyMapContext = React.createContext<UseTransifyRes>({
+  transifyMap: {
+    resource: {},
+    collection: {},
+  },
+  updateTransifyMap: () => {},
+  getTransify: () => {},
+  getTransifyLoading: false,
+});
