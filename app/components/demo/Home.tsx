@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Switch, useHistory, useLocation } from 'react-router-dom';
 import { VSCodePanels, VSCodePanelTab, VSCodePanelView } from '@vscode/webview-ui-toolkit/react';
-import { RouteWithSubRoutes } from '../routes/RouteWithSubRoutes';
-import { RouteConfigComponentProps } from '../routes/config';
+import { RouteWithSubRoutes } from '../../routes/RouteWithSubRoutes';
+import { RouteConfigComponentProps } from '../../routes/config';
 
 export const Home: React.FC<RouteConfigComponentProps> = ({ routes }) => {
   const history = useHistory();
@@ -27,7 +27,7 @@ export const Home: React.FC<RouteConfigComponentProps> = ({ routes }) => {
         <VSCodePanelView id="search"></VSCodePanelView>
       </VSCodePanels>
       <Switch>
-        {routes!.map((route, i) => (
+        {routes!.map((route: any, i: any) => (
           <RouteWithSubRoutes key={i} {...route} />
         ))}
       </Switch>

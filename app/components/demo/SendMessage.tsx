@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { CommonMessage } from '../../src/views/messages/messageTypes';
 
 export const SendMessage = () => {
   const [message, setMessage] = useState('');
@@ -9,7 +8,7 @@ export const SendMessage = () => {
   };
 
   const sendMessage = () => {
-    vscode.postMessage<CommonMessage>({
+    vscode.postMessage({
       type: 'COMMON',
       payload: message,
     });

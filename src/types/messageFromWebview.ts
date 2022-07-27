@@ -1,10 +1,18 @@
 import { TransifyKeyMap } from '../apis/transify';
 
-export type MessageType = 'MSG_REQ_ADD_TRANSIFY' | 'MSG_REQ_GET_TRANSIFY' | 'MSG_REQ_RELOAD';
+export type MessageType =
+  | 'MSG_REQ_INIT_TRANSIFY'
+  | 'MSG_REQ_ADD_TRANSIFY'
+  | 'MSG_REQ_GET_TRANSIFY'
+  | 'MSG_REQ_RELOAD';
 
 export interface Message {
   type: MessageType;
   payload?: any;
+}
+
+export interface ReqInitTransify extends Message {
+  type: 'MSG_REQ_INIT_TRANSIFY';
 }
 
 export interface ReqAddTransifyMessage extends Message {

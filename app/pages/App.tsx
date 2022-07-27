@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { MemoryRouter as Router, Switch } from 'react-router-dom';
+import { Button } from 'antd';
 import { routes } from '../routes/config';
 import { RouteWithSubRoutes } from '../routes/RouteWithSubRoutes';
 import { MessagesContext, TransifyMapContext } from '../context/MessageContext';
@@ -66,8 +67,8 @@ export const App = () => {
   };
 
   return (
-    <Router initialEntries={['/sidebar/add', '/sidebar/search']}>
-      <button onClick={handleReloadWebview}>Reload Webview</button>
+    <Router initialEntries={['/sidebar/search', '/sidebar/add']}>
+      <Button onClick={handleReloadWebview}>Reload Webview</Button>
       <MessagesContext.Provider value={messagesFromExtension}>
         <TransifyMapContext.Provider
           value={{

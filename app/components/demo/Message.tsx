@@ -1,7 +1,7 @@
 import React from 'react';
 import { Switch, Link } from 'react-router-dom';
-import { RouteWithSubRoutes } from '../routes/RouteWithSubRoutes';
-import { RouteConfigComponentProps } from '../routes/config';
+import { RouteWithSubRoutes } from '../../routes/RouteWithSubRoutes';
+import { RouteConfigComponentProps } from '../../routes/config';
 
 export const Message: React.FC<RouteConfigComponentProps> = ({ routes }) => {
   return (
@@ -17,7 +17,7 @@ export const Message: React.FC<RouteConfigComponentProps> = ({ routes }) => {
       </ul>
 
       <Switch>
-        {routes!.map((route, i) => (
+        {routes!.map((route: any, i: number) => (
           <RouteWithSubRoutes key={i} {...route} />
         ))}
       </Switch>

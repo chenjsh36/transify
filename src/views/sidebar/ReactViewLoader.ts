@@ -42,6 +42,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
 
   private _extensionUri: vscode.Uri;
   private _view?: vscode.WebviewView;
+  private inited?: boolean;
   private transifyMap: TransifyMap = {
     resource: {},
     collection: {},
@@ -55,12 +56,25 @@ export class TransifySider implements vscode.WebviewViewProvider {
 
   constructor(private readonly extensionUri: vscode.Uri) {
     this._extensionUri = extensionUri;
+    this.inited = false;
     this.initTransify();
   }
 
   public async initTransify() {
-    await this.getTranslatorConfig();
-    await this.getCollectionsAndResouces();
+    if (!this.inited) {
+      await this.getTranslatorConfig();
+      await this.getCollectionsAndResouces();
+      this.inited = true;
+    }
+
+    const message: GetTransifyDoneMessage = {
+      type: 'MSG_GET_TRANSIFY_DONE',
+      payload: {
+        success: true,
+        transifyMap: this.transifyMap,
+      },
+    };
+    this?._view?.webview?.postMessage(message);
   }
 
   public getTranslatorConfig() {
@@ -104,8 +118,8 @@ export class TransifySider implements vscode.WebviewViewProvider {
     const { resources, collections, lazyCollections, lazyResources } = this.translatorConfig;
     const res = await reqGetCollectionsAndResouces({
       language: 'en',
-      resources: [...resources, ...lazyResources],
-      collections: [...collections, ...lazyCollections],
+      resources: [...resources], // , ...lazyResources],
+      collections: [...collections], // , ...lazyCollections],
     });
     if (res?.status && res?.status >= 200 && res?.status < 300) {
       // 请求成功
@@ -150,15 +164,6 @@ export class TransifySider implements vscode.WebviewViewProvider {
         ...this.transifyMap.resource,
         ...resources,
       };
-
-      const message: GetTransifyDoneMessage = {
-        type: 'MSG_GET_TRANSIFY_DONE',
-        payload: {
-          success: true,
-          transifyMap: this.transifyMap,
-        },
-      };
-      this?._view?.webview?.postMessage(message);
     }
   }
 
@@ -271,6 +276,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
             transifyKeyMap,
             resource,
           });
+          break;
+        case MsgFromWebview.MSG_REQ_INIT_TRANSIFY:
+          this.initTransify();
           break;
         case MsgFromWebview.MSG_REQ_GET_TRANSIFY:
           const { resources } = (data as ReqGetTransifyMessage).payload;

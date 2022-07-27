@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { GetTransifyDoneMessage, ShowTransifyViewMessage } from '../../src/types/messageFromExt';
-import { ReqGetTransifyMessage } from '../../src/types/messageFromWebview';
+import { ReqGetTransifyMessage, ReqInitTransify } from '../../src/types/messageFromWebview';
 import { TransifyMap } from '../../src/views/sidebar/ReactViewLoader';
 
 export interface UseTransifyRes {
@@ -30,6 +30,13 @@ export default function useTransify(): UseTransifyRes {
     setTransifyMap(value);
   };
 
+  const initTransify = () => {
+    setGetTransifyLoading(true);
+    vscode.postMessage<ReqInitTransify>({
+      type: 'MSG_REQ_INIT_TRANSIFY',
+    });
+  };
+
   const getTransify = (resources: string[] = ['3970']) => {
     setGetTransifyLoading(true);
     vscode.postMessage<ReqGetTransifyMessage>({
@@ -42,7 +49,8 @@ export default function useTransify(): UseTransifyRes {
   };
 
   useEffect(() => {
-    getTransify();
+    console.log('get transify key when mounted');
+    initTransify();
   }, []);
 
   useEffect(() => {
