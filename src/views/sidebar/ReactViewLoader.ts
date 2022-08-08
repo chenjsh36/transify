@@ -103,8 +103,8 @@ export class TransifySider implements vscode.WebviewViewProvider {
         });
         success = res.success;
         errorMessage = res.errorMessage;
+        this.inited = true;
       }
-      this.inited = true;
     }
 
     return {

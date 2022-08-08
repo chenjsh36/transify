@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 import { Input, Select, Form, FormProps } from 'antd';
 import { TransifyMapContext } from '../../context/MessageContext';
-import FilterList from '../../components/sidebar/FilterList';
+import FilterList, { FilterListProps } from '../../components/sidebar/FilterList';
 import AddTransifyForm, { AddTransifyFormProps } from '../../components/sidebar/AddTransifyForm';
 import useSearchTransify from '../../hooks/useSearchTransify';
 import './styles.less';
@@ -58,6 +58,12 @@ export default function SidebarSearch() {
     },
   };
 
+  const filterListProps: FilterListProps = {
+    filterList: filterList,
+    loading: getTransifyLoading,
+    resource: form.getFieldValue('resource'),
+  };
+
   return (
     <div className="sidebar-search">
       <Form {...searchFormProps}>
@@ -77,7 +83,7 @@ export default function SidebarSearch() {
         </Form.Item>
       </Form>
       <AddTransifyForm {...addTransifyFormProps} />
-      <FilterList filterList={filterList} loading={getTransifyLoading} />
+      <FilterList {...filterListProps} />
     </div>
   );
 }

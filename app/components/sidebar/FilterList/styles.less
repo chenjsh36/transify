@@ -1,7 +1,9 @@
-.filter-list {
+
+.filter-oper {
   position: relative;
-  height: calc(100vh - 220px);
-  overflow: scroll;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 8px;
 }
 .filter-list-result {
@@ -10,6 +12,14 @@
   color: #666;
   text-align: right;
 }
+
+.filter-list {
+  position: relative;
+  // height: calc(100vh - 220px);
+  overflow: scroll;
+  margin-bottom: 8px;
+}
+
 .filter-list-item {
   padding: 4px 8px 4px 0px !important;
 }
@@ -20,4 +30,15 @@
 .filter-list-desc {
   word-break: break-all;
   font-size: 12px;
+}
+
+.filter-table {
+  position: relative;
+  // height: calc(100vh - 220px);
+  margin-bottom: 8px;
+  width: 100%;
+}
+.filter-table-text {
+  position: relative;
+  word-break: break-all;
 }

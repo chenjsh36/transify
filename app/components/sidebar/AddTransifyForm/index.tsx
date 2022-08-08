@@ -235,7 +235,6 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
 
           <Form.Item>
             <Space>
-              {type}
               <Button
                 type="primary"
                 htmlType="submit"
