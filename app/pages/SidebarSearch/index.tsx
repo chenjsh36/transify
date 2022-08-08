@@ -3,9 +3,13 @@ import { Input, Select, Form, FormProps, Button, Space } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { TransifyMapContext } from '../../context/MessageContext';
 import FilterList from '../../components/sidebar/FilterList';
+import AddTransifyForm, { AddTransifyFormProps } from '../../components/sidebar/AddTransifyForm';
 import useSearchTransify from '../../hooks/useSearchTransify';
 import './styles.less';
-import { ReqAddTransifyMessage } from '../../../src/types/messageFromWebview';
+import {
+  ReqAddTransifyMessage,
+  ReqGetTransifyMessage,
+} from '../../../src/types/messageFromWebview';
 import { TransifyKeyMap } from '../../../src/apis/transify';
 
 const { TextArea } = Input;
@@ -23,45 +27,45 @@ export default function SidebarSearch() {
   const { transifyMap, getTransifyLoading, getTransify } = useContext(TransifyMapContext);
 
   // Search logic
-  const { debouceUpdateFilterList, form, filterList, options } = useSearchTransify({ transifyMap });
+  const { debouceUpdateFilterList, form, filterList, options } = useSearchTransify({
+    transifyMap,
+    getTransify,
+  });
   const searchFormProps: FormProps = {
     form,
     name: 'searchForm',
     layout: 'vertical',
     autoComplete: 'off',
     initialValues: { transifyKey: 'sl_' },
-    onValuesChange: debouceUpdateFilterList,
+    onValuesChange: values => {
+      const changedKeys = Object.keys(values);
+      const hasChangedResource = changedKeys.includes('resource');
+      console.log('has value change', values);
+      if (hasChangedResource) {
+        const resourceValue = values.resource;
+        const [type, resourceId] = resourceValue.split('-');
+        const payload: { resources: string[]; collections: string[] } = {
+          resources: type === 'resource' ? [resourceId] : [],
+          collections: type === 'collection' ? [resourceId] : [],
+        };
+        getTransify(payload);
+
+        // console.log('on value change', hasChangedResource);
+        // vscode.postMessage<ReqGetTransifyMessage>({
+        //   type: 'MSG_REQ_GET_TRANSIFY',
+        //   payload: {
+        //     resources: type === 'resource' ? [resourceId] : [],
+        //     collections: type === 'collection' ? [resourceId] : [],
+        //   },
+        // });
+      }
+      debouceUpdateFilterList();
+    },
   };
 
-  // Add logic
-  const [addForm] = Form.useForm<AddTransifyForm>();
-  const [expand, setExpand] = useState<boolean>(false);
-  const onShowAddForm = () => {
-    setExpand(true);
-  };
-  const onCancelAddForm = () => {
-    addForm.resetFields();
-    setExpand(false);
-  };
-  const addFormProps: FormProps = {
-    form: addForm,
-    name: 'addForm',
-    layout: 'vertical',
-    autoComplete: 'off',
-    onFinish: (values: AddTransifyForm) => {
-      const { transifyKey, transifyContent } = values;
-      const [_type, resource] = form.getFieldValue('resource').split('-');
-      const transifyKeyMap: TransifyKeyMap = {
-        [transifyKey]: transifyContent,
-      };
-      vscode.postMessage<ReqAddTransifyMessage>({
-        type: 'MSG_REQ_ADD_TRANSIFY',
-        payload: {
-          resource,
-          transifyKeyMap,
-        },
-      });
-    },
+  const addTransifyFormProps: AddTransifyFormProps = {
+    resource: form.getFieldValue('resource'),
+    search: form.getFieldValue('transifyKey'),
   };
 
   return (
@@ -82,36 +86,7 @@ export default function SidebarSearch() {
           <Input placeholder="Filter for transify key" />
         </Form.Item>
       </Form>
-      {!expand ? (
-        <Button block type="primary" onClick={onShowAddForm} style={{ marginBottom: '16px' }}>
-          <PlusOutlined /> Add Key
-        </Button>
-      ) : (
-        <Form {...addFormProps}>
-          <Form.Item
-            name="transifyKey"
-            rules={[{ required: true, message: 'Please input transify key' }]}
-          >
-            <Input placeholder="Transify key" />
-          </Form.Item>
-          <Form.Item
-            name="transifyContent"
-            rules={[{ required: true, message: 'Please input transify content' }]}
-          >
-            <TextArea rows={4} placeholder="Transify content" />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button type="primary" htmlType="submit">
-                Submit
-              </Button>
-              <Button htmlType="button" onClick={onCancelAddForm}>
-                Cancel
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
+      <AddTransifyForm {...addTransifyFormProps} />
       <FilterList filterList={filterList} />
     </div>
   );

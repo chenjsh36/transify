@@ -40,12 +40,12 @@ const Sidebar: React.FC<RouteConfigComponentProps> = ({ routes }) => {
 
   return (
     <div>
-      <VSCodePanels aria-label="Default" activeid={curView} onChange={onPannelChange}>
+      {/* <VSCodePanels aria-label="Default" activeid={curView} onChange={onPannelChange}>
         <VSCodePanelTab id="add">Add</VSCodePanelTab>
         <VSCodePanelTab id="search">Search</VSCodePanelTab>
         <VSCodePanelView id="add"></VSCodePanelView>
         <VSCodePanelView id="search"></VSCodePanelView>
-      </VSCodePanels>
+      </VSCodePanels> */}
       <Switch>
         {routes!.map((route, i) => (
           <RouteWithSubRoutes key={i} {...route} />

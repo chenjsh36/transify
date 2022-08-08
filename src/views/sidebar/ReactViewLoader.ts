@@ -63,7 +63,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
   public async initTransify() {
     if (!this.inited) {
       await this.getTranslatorConfig();
-      await this.getCollectionsAndResouces();
+      await this.getCollectionsAndResouces(this.translatorConfig);
       this.inited = true;
     }
 
@@ -114,8 +114,8 @@ export class TransifySider implements vscode.WebviewViewProvider {
       });
   }
 
-  public async getCollectionsAndResouces() {
-    const { resources, collections, lazyCollections, lazyResources } = this.translatorConfig;
+  public async getCollectionsAndResouces(translatorConfig: TranslatorConfig) {
+    const { resources, collections, lazyCollections, lazyResources } = translatorConfig;
     const res = await reqGetCollectionsAndResouces({
       language: 'en',
       resources: [...resources], // , ...lazyResources],
@@ -281,9 +281,16 @@ export class TransifySider implements vscode.WebviewViewProvider {
           this.initTransify();
           break;
         case MsgFromWebview.MSG_REQ_GET_TRANSIFY:
-          const { resources } = (data as ReqGetTransifyMessage).payload;
+          const { resources, collections } = (data as ReqGetTransifyMessage).payload;
           // TODO 目前只支持获取单个 resouce，后续要支持批量获取多个
           resources?.length && this.getTransifyKeys(resources[0]);
+          collections?.length &&
+            this.getCollectionsAndResouces({
+              collections,
+              resources: [],
+              lazyCollections: [],
+              lazyResources: [],
+            });
           break;
         case MsgFromWebview.MSG_REQ_RELOAD:
           // TODO 查看是否有可以主动触发插件打开的方式

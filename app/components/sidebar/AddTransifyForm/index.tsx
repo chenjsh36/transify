@@ -1,10 +1,243 @@
-import React from 'react';
-import { Form } from 'antd';
+import React, { useEffect, useState } from 'react';
+import { Input, Select, Form, FormProps, Button, Space, Radio } from 'antd';
+import { PlusOutlined } from '@ant-design/icons';
+import { MinusCircleOutlined } from '@ant-design/icons';
 
-export interface AddTransifyFormProps {
-  visible: boolean;
+import { ReqAddTransifyMessage } from '../../../../src/types/messageFromWebview';
+import { TransifyKeyMap } from '../../../../src/apis/transify';
+
+const { TextArea } = Input;
+
+export interface AddTransifyForm {
+  transifyKeyType: TransifyKeyTypeEnum;
+  transifyKey: string;
+  transifyContent: string;
+  isPluralKey: boolean;
+  pluralKeys?: {
+    transifyKey: string;
+    transifyContent: string;
+  }[];
 }
 
-export default function AddTransifyForm() {
-  return <div></div>;
+export interface AddTransifyFormProps {
+  resource?: string;
+  search?: string;
+}
+
+enum TransifyKeyTypeEnum {
+  Normal = 1,
+  Plural = 2,
+  Area = 3,
+}
+
+const PluralKeySuffixs = ['__zero', '__one', '__two', '__few', '__many', '__other'];
+
+export default function AddTransifyForm(props: AddTransifyFormProps) {
+  const { resource } = props;
+  const [addForm] = Form.useForm<AddTransifyForm>();
+  const [expand, setExpand] = useState<boolean>(false);
+  const [type, setType] = useState<string>('');
+  const [resourceId, setResourceId] = useState<string>('');
+
+  useEffect(() => {
+    const [newType, newResourceId] = (resource ?? '').split('-');
+    setType(newType);
+    setResourceId(newResourceId);
+  }, [resource]);
+
+  const onShowAddForm = () => {
+    addForm.setFieldsValue({
+      transifyKey: props.search ?? '',
+    });
+    setExpand(true);
+  };
+  const onCancelAddForm = () => {
+    addForm.resetFields();
+    setExpand(false);
+  };
+
+  /**
+   * Call when transify key or content changed and is under plural key
+   */
+  const updatePluralKeys = () => {
+    const {
+      transifyKey = '',
+      pluralKeys = [],
+      transifyContent,
+    } = addForm.getFieldsValue(true) as AddTransifyForm;
+    const newPluralKeys = pluralKeys.map(item => {
+      const suffix = '__' + item.transifyKey?.split('__')?.slice(-1)?.[0];
+      return {
+        ...item,
+        transifyKey: `${transifyKey}${suffix}`,
+        transifyContent,
+      };
+    });
+    addForm.setFieldsValue({
+      pluralKeys: newPluralKeys,
+    });
+  };
+
+  /**
+   * Call when change transify key type (normal, plural, region)
+   */
+  const resetPluralKeys = () => {
+    const {
+      transifyKeyType,
+      transifyKey = '',
+      transifyContent = '',
+    } = addForm.getFieldsValue(true) as AddTransifyForm;
+    if (transifyKeyType === TransifyKeyTypeEnum.Normal) {
+      addForm.setFieldsValue({
+        pluralKeys: [],
+      });
+      return;
+    }
+    if (transifyKeyType === TransifyKeyTypeEnum.Plural) {
+      const newPluralKeys = PluralKeySuffixs.map((suffix: string) => {
+        return {
+          transifyKey: `${transifyKey}${suffix}`,
+          transifyContent,
+        };
+      });
+      addForm.setFieldsValue({
+        pluralKeys: newPluralKeys,
+      });
+    }
+  };
+  const addFormProps: FormProps = {
+    form: addForm,
+    name: 'addForm',
+    layout: 'vertical',
+    autoComplete: 'off',
+    onValuesChange: (values: AddTransifyForm) => {
+      console.log('values change', values);
+      const changedKeys = Object.keys(values);
+      if (changedKeys.includes('transifyKeyType')) {
+        resetPluralKeys();
+        return;
+      }
+      if (changedKeys.includes('transifyKey') || changedKeys.includes('transifyContent')) {
+        const isPluralKey = addForm.getFieldValue('transifyKeyType') === TransifyKeyTypeEnum.Plural;
+        isPluralKey && updatePluralKeys();
+        return;
+      }
+    },
+    onFinish: (values: AddTransifyForm) => {
+      const { transifyKey, transifyContent, transifyKeyType, pluralKeys } = values;
+      const transifyKeyMap: TransifyKeyMap = {
+        [transifyKey]: transifyContent,
+      };
+      if (transifyKeyType === TransifyKeyTypeEnum.Plural) {
+        (pluralKeys ?? [])?.forEach(({ transifyKey, transifyContent }) => {
+          transifyKeyMap[transifyKey] = transifyContent;
+        });
+      }
+      vscode.postMessage<ReqAddTransifyMessage>({
+        type: 'MSG_REQ_ADD_TRANSIFY',
+        payload: {
+          resource: resourceId,
+          transifyKeyMap,
+        },
+      });
+    },
+  };
+
+  return (
+    <div>
+      {!expand ? (
+        <Button block type="primary" onClick={onShowAddForm} style={{ marginBottom: '16px' }}>
+          <PlusOutlined /> Add Key
+        </Button>
+      ) : (
+        <Form {...addFormProps}>
+          <Form.Item name="transifyKeyType" initialValue={TransifyKeyTypeEnum.Normal}>
+            <Radio.Group>
+              <Radio value={TransifyKeyTypeEnum.Normal}>Normal</Radio>
+              <Radio value={TransifyKeyTypeEnum.Plural}>Plural</Radio>
+              <Radio value={TransifyKeyTypeEnum.Area} disabled>
+                Area
+              </Radio>
+            </Radio.Group>
+          </Form.Item>
+          <Form.Item
+            name="transifyKey"
+            rules={[{ required: true, message: 'Please input transify key' }]}
+          >
+            <Input placeholder="Transify key" />
+          </Form.Item>
+          <Form.Item
+            name="transifyContent"
+            rules={[{ required: true, message: 'Please input transify content' }]}
+          >
+            <TextArea rows={4} placeholder="Transify content" />
+          </Form.Item>
+          <Form.Item
+            noStyle
+            shouldUpdate={(prevValues, curValues) => {
+              return prevValues.transifyKeyType !== curValues.transifyKeyType;
+            }}
+          >
+            {({ getFieldValue }) => {
+              if (getFieldValue('transifyKeyType') === TransifyKeyTypeEnum.Normal) {
+                return null;
+              }
+              return (
+                <Form.List name="pluralKeys">
+                  {(fields, { add, remove }) => (
+                    <>
+                      {fields.map((field, index) => (
+                        <div key={field.key}>
+                          <Form.Item noStyle shouldUpdate={(prevValues, curValues) => true}>
+                            {({ getFieldValue }) => {
+                              const transifyKey = getFieldValue([
+                                'pluralKeys',
+                                index,
+                                'transifyKey',
+                              ]);
+                              const suffix = '__' + transifyKey.split('__')?.slice(-1)?.[0];
+                              return (
+                                <Form.Item {...field} name={[field.name, 'transifyKey']}>
+                                  <Input placeholder="Transify key" disabled />
+                                </Form.Item>
+                              );
+                            }}
+                          </Form.Item>
+                          <Form.Item
+                            {...field}
+                            name={[field.name, 'transifyContent']}
+                            rules={[{ required: true, message: 'Missing price' }]}
+                          >
+                            <TextArea rows={1} placeholder="Transify content" />
+                          </Form.Item>
+                        </div>
+                      ))}
+                      {/* <Form.Item>
+                        <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+                          Add sights
+                        </Button>
+                      </Form.Item> */}
+                    </>
+                  )}
+                </Form.List>
+              );
+              return null;
+            }}
+          </Form.Item>
+
+          <Form.Item>
+            <Space>
+              {type}
+              <Button type="primary" htmlType="submit" disabled={type !== 'resource'}>
+                Submit
+              </Button>
+              <Button htmlType="button" onClick={onCancelAddForm}>
+                Cancel
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      )}
+    </div>
+  );
 }

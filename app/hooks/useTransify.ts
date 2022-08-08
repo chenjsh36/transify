@@ -7,7 +7,7 @@ export interface UseTransifyRes {
   transifyMap: TransifyMap;
   updateTransifyMap: (value: TransifyMap) => void;
   getTransifyLoading: boolean;
-  getTransify: (resouces: string[]) => void;
+  getTransify: (params: { resources: string[]; collections: string[] }) => void;
 }
 
 export default function useTransify(): UseTransifyRes {
@@ -37,14 +37,11 @@ export default function useTransify(): UseTransifyRes {
     });
   };
 
-  const getTransify = (resources: string[] = ['3970']) => {
+  const getTransify = (params: { resources: string[]; collections: string[] }) => {
     setGetTransifyLoading(true);
     vscode.postMessage<ReqGetTransifyMessage>({
       type: 'MSG_REQ_GET_TRANSIFY',
-      payload: {
-        // TODO read from modules
-        resources,
-      },
+      payload: params,
     });
   };
 

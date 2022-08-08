@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { MemoryRouter as Router, Switch } from 'react-router-dom';
-import { Button } from 'antd';
+import { Button, Space } from 'antd';
+import { ReloadOutlined } from '@ant-design/icons';
 import { routes } from '../routes/config';
 import { RouteWithSubRoutes } from '../routes/RouteWithSubRoutes';
 import { MessagesContext, TransifyMapContext } from '../context/MessageContext';
@@ -68,7 +69,15 @@ export const App = () => {
 
   return (
     <Router initialEntries={['/sidebar/search', '/sidebar/add']}>
-      <Button onClick={handleReloadWebview}>Reload Webview</Button>
+      <Space>
+        <Button
+          onClick={handleReloadWebview}
+          icon={<ReloadOutlined />}
+          style={{ marginBottom: '8px' }}
+        >
+          Reload
+        </Button>
+      </Space>
       <MessagesContext.Provider value={messagesFromExtension}>
         <TransifyMapContext.Provider
           value={{
