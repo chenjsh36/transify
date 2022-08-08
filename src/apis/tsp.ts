@@ -61,7 +61,6 @@ export function reqGetCollectionsAndResouces({
   resources: string[];
   language: string;
 }) {
-  console.log('reqGetCollectionsAndResouces', collections, resources);
   let url = `${baseUrl}/api/tsp/nonlive/init?language=${language}`;
   if (resources.length) {
     const resourcesStr = resources.join(';');

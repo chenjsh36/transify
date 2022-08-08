@@ -9,6 +9,7 @@ export type MessageType =
 export interface Message {
   type: MessageType;
   payload?: any;
+  reqId?: string;
 }
 
 export interface ReqInitTransify extends Message {

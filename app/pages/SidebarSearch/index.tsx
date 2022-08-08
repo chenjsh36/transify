@@ -1,18 +1,10 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { Input, Select, Form, FormProps, Button, Space } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import React, { useContext } from 'react';
+import { Input, Select, Form, FormProps } from 'antd';
 import { TransifyMapContext } from '../../context/MessageContext';
 import FilterList from '../../components/sidebar/FilterList';
 import AddTransifyForm, { AddTransifyFormProps } from '../../components/sidebar/AddTransifyForm';
 import useSearchTransify from '../../hooks/useSearchTransify';
 import './styles.less';
-import {
-  ReqAddTransifyMessage,
-  ReqGetTransifyMessage,
-} from '../../../src/types/messageFromWebview';
-import { TransifyKeyMap } from '../../../src/apis/transify';
-
-const { TextArea } = Input;
 export interface AddTransifyForm {
   transifyKey: string;
   transifyContent: string;
@@ -40,7 +32,6 @@ export default function SidebarSearch() {
     onValuesChange: values => {
       const changedKeys = Object.keys(values);
       const hasChangedResource = changedKeys.includes('resource');
-      console.log('has value change', values);
       if (hasChangedResource) {
         const resourceValue = values.resource;
         const [type, resourceId] = resourceValue.split('-');
@@ -49,15 +40,6 @@ export default function SidebarSearch() {
           collections: type === 'collection' ? [resourceId] : [],
         };
         getTransify(payload);
-
-        // console.log('on value change', hasChangedResource);
-        // vscode.postMessage<ReqGetTransifyMessage>({
-        //   type: 'MSG_REQ_GET_TRANSIFY',
-        //   payload: {
-        //     resources: type === 'resource' ? [resourceId] : [],
-        //     collections: type === 'collection' ? [resourceId] : [],
-        //   },
-        // });
       }
       debouceUpdateFilterList();
     },
@@ -66,6 +48,14 @@ export default function SidebarSearch() {
   const addTransifyFormProps: AddTransifyFormProps = {
     resource: form.getFieldValue('resource'),
     search: form.getFieldValue('transifyKey'),
+    onAddSuccess: () => {
+      const resource = form.getFieldValue('resource');
+      const [__newType, newResourceId] = (resource ?? '').split('-');
+      getTransify({
+        resources: [newResourceId],
+        collections: [],
+      });
+    },
   };
 
   return (
@@ -87,7 +77,7 @@ export default function SidebarSearch() {
         </Form.Item>
       </Form>
       <AddTransifyForm {...addTransifyFormProps} />
-      <FilterList filterList={filterList} />
+      <FilterList filterList={filterList} loading={getTransifyLoading} />
     </div>
   );
 }

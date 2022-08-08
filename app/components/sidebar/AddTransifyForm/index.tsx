@@ -5,6 +5,7 @@ import { MinusCircleOutlined } from '@ant-design/icons';
 
 import { ReqAddTransifyMessage } from '../../../../src/types/messageFromWebview';
 import { TransifyKeyMap } from '../../../../src/apis/transify';
+import { postMessage } from '../../../api';
 
 const { TextArea } = Input;
 
@@ -22,6 +23,7 @@ export interface AddTransifyForm {
 export interface AddTransifyFormProps {
   resource?: string;
   search?: string;
+  onAddSuccess?: () => void;
 }
 
 enum TransifyKeyTypeEnum {
@@ -33,11 +35,12 @@ enum TransifyKeyTypeEnum {
 const PluralKeySuffixs = ['__zero', '__one', '__two', '__few', '__many', '__other'];
 
 export default function AddTransifyForm(props: AddTransifyFormProps) {
-  const { resource } = props;
+  const { resource, onAddSuccess } = props;
   const [addForm] = Form.useForm<AddTransifyForm>();
   const [expand, setExpand] = useState<boolean>(false);
   const [type, setType] = useState<string>('');
   const [resourceId, setResourceId] = useState<string>('');
+  const [addLoading, setAddLoading] = useState<boolean>(false);
 
   useEffect(() => {
     const [newType, newResourceId] = (resource ?? '').split('-');
@@ -111,7 +114,6 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     layout: 'vertical',
     autoComplete: 'off',
     onValuesChange: (values: AddTransifyForm) => {
-      console.log('values change', values);
       const changedKeys = Object.keys(values);
       if (changedKeys.includes('transifyKeyType')) {
         resetPluralKeys();
@@ -123,7 +125,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
         return;
       }
     },
-    onFinish: (values: AddTransifyForm) => {
+    onFinish: async (values: AddTransifyForm) => {
       const { transifyKey, transifyContent, transifyKeyType, pluralKeys } = values;
       const transifyKeyMap: TransifyKeyMap = {
         [transifyKey]: transifyContent,
@@ -133,13 +135,19 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           transifyKeyMap[transifyKey] = transifyContent;
         });
       }
-      vscode.postMessage<ReqAddTransifyMessage>({
+      setAddLoading(true);
+      const res = await postMessage<ReqAddTransifyMessage>({
         type: 'MSG_REQ_ADD_TRANSIFY',
         payload: {
           resource: resourceId,
           transifyKeyMap,
         },
       });
+      if (res.success) {
+        addForm.resetFields();
+        onAddSuccess?.();
+      }
+      setAddLoading(false);
     },
   };
 
@@ -228,7 +236,12 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           <Form.Item>
             <Space>
               {type}
-              <Button type="primary" htmlType="submit" disabled={type !== 'resource'}>
+              <Button
+                type="primary"
+                htmlType="submit"
+                disabled={type !== 'resource'}
+                loading={addLoading}
+              >
                 Submit
               </Button>
               <Button htmlType="button" onClick={onCancelAddForm}>

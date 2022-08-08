@@ -19,7 +19,11 @@ import {
   GetTransifyDoneMessage,
   ShowTransifyViewMessage,
 } from '../../types/messageFromExt';
-import { ReqAddTransifyMessage, ReqGetTransifyMessage } from '../../types/messageFromWebview';
+import {
+  ReqAddTransifyMessage,
+  ReqGetTransifyMessage,
+  ReqInitTransify,
+} from '../../types/messageFromWebview';
 
 export interface TransifyMap {
   resource: {
@@ -60,61 +64,97 @@ export class TransifySider implements vscode.WebviewViewProvider {
     this.initTransify();
   }
 
+  public updateTransifyMap(resource: string, transifyKeyMap: TransifyKeyMap) {
+    this.transifyMap.resource[resource] = transifyKeyMap;
+  }
+
+  /**
+   * 展示添加 Transify 的面板，并提供当前用户选择的文本作为 key
+   */
+  public showAddTransifyView(selectedText: string = '') {
+    if (this._view) {
+      this._view.show?.(true);
+      const message: ShowTransifyViewMessage = {
+        type: 'MSG_SHOW_TRANSIFY_VIEW',
+        payload: {
+          type: 'add',
+          selectedText,
+        },
+      };
+      this?._view?.webview?.postMessage(message);
+    } else {
+      console.error('showAddTransifyView failed, "this._view" not init yet!');
+    }
+  }
+
   public async initTransify() {
+    let success = true;
+    let errorMessage = '';
     if (!this.inited) {
-      await this.getTranslatorConfig();
-      await this.getCollectionsAndResouces(this.translatorConfig);
+      try {
+        await this.getTranslatorConfig();
+      } catch (e: any) {
+        success = false;
+        errorMessage = e?.message || `Get transify config failed.`;
+      }
+      if (success) {
+        const res = await this.getCollectionsAndResources({
+          translatorConfig: this.translatorConfig,
+        });
+        success = res.success;
+        errorMessage = res.errorMessage;
+      }
       this.inited = true;
     }
 
-    const message: GetTransifyDoneMessage = {
-      type: 'MSG_GET_TRANSIFY_DONE',
-      payload: {
-        success: true,
-        transifyMap: this.transifyMap,
-      },
+    return {
+      success,
+      errorMessage,
+      transifyMap: this.transifyMap,
     };
-    this?._view?.webview?.postMessage(message);
   }
 
-  public getTranslatorConfig() {
-    return vscode.workspace
-      .findFiles('module.json', '/node_modules/', 1)
-      .then((values: vscode.Uri[]) => {
-        console.log('modulejson', values, values.length);
-        if (values.length) {
-          return new Promise<void>((resolve, reject) => {
-            fs.readFile(values[0].path, 'utf-8', (err: any, data: string) => {
-              if (err) {
-                console.error(err);
-                reject();
-                return;
-              }
-              let translator = {
-                resources: [],
-                collections: [],
-                lazyResources: [],
-                lazyCollections: [],
-              };
-              try {
-                const moduleJson = JSON.parse(data);
-                this.translatorConfig = {
-                  ...translator,
-                  ...(moduleJson?.translator ?? {}),
-                };
-                resolve();
-              } catch (e) {
-                console.error(e);
-                reject();
-              }
-            });
-          });
-        }
-        return Promise.resolve();
+  public async getTranslatorConfig() {
+    const values = await vscode.workspace.findFiles('module.json', '/node_modules/', 1);
+    if (values.length) {
+      return new Promise<void>((resolve, reject) => {
+        fs.readFile(values[0].path, 'utf-8', (err: any, data: string) => {
+          if (err) {
+            console.error(err);
+            reject();
+            return;
+          }
+          let translator = {
+            resources: [],
+            collections: [],
+            lazyResources: [],
+            lazyCollections: [],
+          };
+          try {
+            const moduleJson = JSON.parse(data);
+            this.translatorConfig = {
+              ...translator,
+              ...(moduleJson?.translator ?? {}),
+            };
+            resolve();
+          } catch (e) {
+            console.error(e);
+            reject();
+          }
+        });
       });
+    }
+    return await Promise.reject();
   }
 
-  public async getCollectionsAndResouces(translatorConfig: TranslatorConfig) {
+  public async getCollectionsAndResources({
+    translatorConfig,
+  }: {
+    translatorConfig: TranslatorConfig;
+  }) {
+    let success = false;
+    let errorMessage = '';
+
     const { resources, collections, lazyCollections, lazyResources } = translatorConfig;
     const res = await reqGetCollectionsAndResouces({
       language: 'en',
@@ -164,30 +204,16 @@ export class TransifySider implements vscode.WebviewViewProvider {
         ...this.transifyMap.resource,
         ...resources,
       };
-    }
-  }
-
-  public updateTransifyMap(resource: string, transifyKeyMap: TransifyKeyMap) {
-    this.transifyMap.resource[resource] = transifyKeyMap;
-  }
-
-  /**
-   * 展示添加 Transify 的面板，并提供当前用户选择的文本作为 key
-   */
-  public showAddTransifyView(selectedText: string = '') {
-    if (this._view) {
-      this._view.show?.(true);
-      const message: ShowTransifyViewMessage = {
-        type: 'MSG_SHOW_TRANSIFY_VIEW',
-        payload: {
-          type: 'add',
-          selectedText,
-        },
-      };
-      this?._view?.webview?.postMessage(message);
+      success = true;
     } else {
-      console.error('showAddTransifyView failed, "this._view" not init yet!');
+      success = false;
+      errorMessage = res?.errorMessage || `Req tsp transify keys failed.`;
     }
+    return {
+      success,
+      errorMessage,
+      transifyMap: this.transifyMap,
+    };
   }
 
   public async addTransifyKey({
@@ -198,6 +224,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
     resource: string;
   }) {
     let addSuccess = false;
+    let errorMessage = '';
     let res;
     try {
       res = await reqAddTransifyKeys({
@@ -207,23 +234,22 @@ export class TransifySider implements vscode.WebviewViewProvider {
       if (res?.status >= 200 && res?.status < 300) {
         addSuccess = true;
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error('reqAddTransifyKeys failed', e);
+      errorMessage = e?.message || `Add transify key failed.`;
     }
     utils.showMessage(
       `Add transify key [${Object.keys(transifyKeyMap)}] ${addSuccess ? 'success' : 'failed'}.`
     );
-    const message: AddTransifyDoneMessage = {
-      type: 'MSG_ADD_TRANSIFY_DONE',
-      payload: {
-        success: addSuccess,
-      },
+    return {
+      success: addSuccess,
+      errorMessage,
     };
-    this?._view?.webview?.postMessage(message);
   }
 
-  public async getTransifyKeys(resource: string = defaultResource) {
+  public async getTransifyKeys({ resource }: { resource: string }) {
     let success = false;
+    let errorMessage = '';
     try {
       const res = await reqGetTransifyKeys({ resource });
       if (res?.status && res?.status >= 200 && res?.status < 300) {
@@ -231,18 +257,84 @@ export class TransifySider implements vscode.WebviewViewProvider {
         this.updateTransifyMap(resource, res?.data ?? {});
         success = true;
       }
-    } catch (e) {
-      console.log('getTransifyKeys err:', e);
+    } catch (e: any) {
+      errorMessage = e?.message || `Get resource [${resource}] transify keys failed.`;
     }
+    return {
+      success,
+      errorMessage,
+      transifyMap: this.transifyMap,
+    };
+  }
+
+  // ---------------- Start 处理来自 webview 的事件 ---------------------------
+
+  public async msgReqAddTransify(data: ReqAddTransifyMessage) {
+    const { resource, transifyKeyMap } = data.payload;
+    const { reqId } = data;
+    const res = await this.addTransifyKey({
+      transifyKeyMap,
+      resource,
+    });
+    const message: AddTransifyDoneMessage = {
+      reqId,
+      type: 'MSG_ADD_TRANSIFY_DONE',
+      payload: res,
+    };
+    this?._view?.webview?.postMessage(message);
+  }
+
+  public async msgReqGetTransify(data: ReqGetTransifyMessage) {
+    const { resources, collections } = data.payload;
+    const { reqId } = data;
+    // TODO 目前只支持获取单个 resouce，后续要支持批量获取多个
+    if (resources?.length) {
+      const res = await this.getTransifyKeys({
+        resource: resources[0],
+      });
+      const message: GetTransifyDoneMessage = {
+        reqId,
+        type: 'MSG_GET_TRANSIFY_DONE',
+        payload: res,
+      };
+      this?._view?.webview?.postMessage(message);
+      return;
+    }
+    if (collections?.length) {
+      const res = await this.getCollectionsAndResources({
+        translatorConfig: {
+          collections,
+          resources: [],
+          lazyCollections: [],
+          lazyResources: [],
+        },
+      });
+      const message: GetTransifyDoneMessage = {
+        reqId,
+        type: 'MSG_GET_TRANSIFY_DONE',
+        payload: res,
+      };
+      this?._view?.webview?.postMessage(message);
+      return;
+    }
+  }
+
+  public async msgReqInitTransify(data: ReqInitTransify) {
+    const { reqId } = data;
+    const { success, errorMessage } = await this.initTransify();
     const message: GetTransifyDoneMessage = {
+      reqId,
       type: 'MSG_GET_TRANSIFY_DONE',
       payload: {
         success,
+        errorMessage,
         transifyMap: this.transifyMap,
       },
     };
     this?._view?.webview?.postMessage(message);
   }
+
+  // ---------------- End 处理来自 webview 的事件 ---------------------------
 
   /**
    * 初始化或每次激活该 webview 时都会被触发
@@ -252,7 +344,6 @@ export class TransifySider implements vscode.WebviewViewProvider {
     context: vscode.WebviewViewResolveContext,
     _token: vscode.CancellationToken
   ) {
-    console.log('resolveWebviewView');
     this._view = webviewView;
 
     webviewView.webview.options = {
@@ -266,49 +357,36 @@ export class TransifySider implements vscode.WebviewViewProvider {
     // 监听来自 webview 的事件
     webviewView.webview.onDidReceiveMessage(data => {
       switch (data.type) {
+        case MsgFromWebview.MSG_REQ_ADD_TRANSIFY:
+          this.msgReqAddTransify(data);
+          break;
+        case MsgFromWebview.MSG_REQ_INIT_TRANSIFY:
+          this.msgReqInitTransify(data);
+          break;
+        case MsgFromWebview.MSG_REQ_GET_TRANSIFY:
+          this.msgReqGetTransify(data);
+          break;
+        case MsgFromWebview.MSG_REQ_RELOAD:
+          vscode.commands.executeCommand('workbench.action.webview.reloadWebviewAction');
+          break;
         // case 'colorSelected': {
         //   vscode.window.activeTextEditor?.insertSnippet(new vscode.SnippetString(`#${data.value}`));
         //   break;
         // }
-        case MsgFromWebview.MSG_REQ_ADD_TRANSIFY:
-          const { resource, transifyKeyMap } = (data as ReqAddTransifyMessage).payload;
-          this.addTransifyKey({
-            transifyKeyMap,
-            resource,
-          });
-          break;
-        case MsgFromWebview.MSG_REQ_INIT_TRANSIFY:
-          this.initTransify();
-          break;
-        case MsgFromWebview.MSG_REQ_GET_TRANSIFY:
-          const { resources, collections } = (data as ReqGetTransifyMessage).payload;
-          // TODO 目前只支持获取单个 resouce，后续要支持批量获取多个
-          resources?.length && this.getTransifyKeys(resources[0]);
-          collections?.length &&
-            this.getCollectionsAndResouces({
-              collections,
-              resources: [],
-              lazyCollections: [],
-              lazyResources: [],
-            });
-          break;
-        case MsgFromWebview.MSG_REQ_RELOAD:
-          // TODO 查看是否有可以主动触发插件打开的方式
-          // vscode.commands.getCommands().then(allCommands => {
-          //   console.log(
-          //     '所有命令：',
-          //     // allCommands.sort(),
-          //     allCommands.filter(
-          //       item =>
-          //         item.includes('activitybar') ||
-          //         item.includes('view') ||
-          //         item.includes('reveal') ||
-          //         item.includes('active')
-          //     )
-          //   );
-          // });
-          vscode.commands.executeCommand('workbench.action.webview.reloadWebviewAction');
-          break;
+        // TODO 查看是否有可以主动触发插件打开的方式
+        // vscode.commands.getCommands().then(allCommands => {
+        //   console.log(
+        //     '所有命令：',
+        //     // allCommands.sort(),
+        //     allCommands.filter(
+        //       item =>
+        //         item.includes('activitybar') ||
+        //         item.includes('view') ||
+        //         item.includes('reveal') ||
+        //         item.includes('active')
+        //     )
+        //   );
+        // });
       }
     });
   }

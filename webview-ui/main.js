@@ -1,29 +1,24 @@
 const vscode = acquireVsCodeApi();
 
 window.addEventListener("load", main);
-console.log('ok', event);
-
 
 function main() {
-  console.log('main', event);
-
   // const howdyButton = document.getElementById("howdy");
   // howdyButton.addEventListener("click", handleHowdyClick);
 
   // Handle the message inside the webview
   window.addEventListener('message', event => {
-    console.log(' on message:', event);
 
     const { type, payload } = event?.data ?? {};
     switch (type) {
-        case 'MSG_SHOW_TRANSIFY_KEYS_VIEW':
-          const selectedText = payload || '';
-          updateTransifyKeyInputValue(selectedText);
-          break;
-        case 'MSG_GET_TRANSIFY_KEYS':
-          const { loading, transifyMap } = payload;
-          updateTransifyMap(loading, transifyMap);
-          break;
+      case 'MSG_SHOW_TRANSIFY_KEYS_VIEW':
+        const selectedText = payload || '';
+        updateTransifyKeyInputValue(selectedText);
+        break;
+      case 'MSG_GET_TRANSIFY_KEYS':
+        const { loading, transifyMap } = payload;
+        updateTransifyMap(loading, transifyMap);
+        break;
     }
   });
 
@@ -58,12 +53,13 @@ function submitAddTransifyKeys() {
   const key = $addTransifyKeyInput.value;
   const content = $addTransifyContentInput.value;
 
-  console.log('to post:', resource, key, content);
-  vscode.postMessage({ type: 'MSG_WB_ADD_TRANSIFY_KEYS', payload: {
-    key,
-    content,
-    resource,
-  }});
+  vscode.postMessage({
+    type: 'MSG_WB_ADD_TRANSIFY_KEYS', payload: {
+      key,
+      content,
+      resource,
+    }
+  });
 }
 
 function updateTransifyMap(loading, transifyMap) {

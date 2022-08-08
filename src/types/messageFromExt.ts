@@ -1,5 +1,4 @@
 import { TransifyMap } from '../views/sidebar/ReactViewLoader';
-
 export type MessageType =
   | 'MSG_SHOW_TRANSIFY_VIEW'
   | 'MSG_GET_TRANSIFY_DONE'
@@ -8,8 +7,8 @@ export type MessageType =
 export interface Message {
   type: MessageType;
   payload?: any;
+  reqId?: string;
 }
-
 export interface ShowTransifyViewMessage extends Message {
   type: 'MSG_SHOW_TRANSIFY_VIEW';
   payload: {

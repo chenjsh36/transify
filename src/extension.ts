@@ -4,7 +4,6 @@ import { TransifySider } from './views/sidebar/ReactViewLoader';
 const fs = require('fs');
 
 export function activate(context: vscode.ExtensionContext) {
-  console.log('fs', vscode.workspace.workspaceFolders, vscode.workspace.workspaceFile);
   vscode.workspace.findFiles('module.json', '/node_modules/', 1).then((values: vscode.Uri[]) => {
     if (values.length) {
       fs.readFile(values[0].path, 'utf-8', (err: any, data: string) => {
@@ -25,13 +24,11 @@ export function activate(context: vscode.ExtensionContext) {
         } catch (e) {
           console.error(e);
         }
-        console.log('module.json\n', moduleJson.translator);
       });
     }
   });
   // fs.readdir(process.cwd(), (_err: any, files: any) => {
   //   files.forEach((file: any) => {
-  //     console.log(file);
   //   });
   // });
   // 注册 activaty bar 的 views
@@ -58,7 +55,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('transify.getTransifyKeys', () => {
       vscode.window.showInformationMessage('transify.getTransifyKeys');
       const selectedText = getSelectedText();
-      provider.getTransifyKeys();
+      provider.initTransify();
     })
   );
 }

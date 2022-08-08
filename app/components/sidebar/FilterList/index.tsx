@@ -1,15 +1,16 @@
 import React from 'react';
-import { List } from 'antd';
+import { List, Spin } from 'antd';
 import './styles.less';
 
 export interface FilterListProps {
   filterList: { key: string; content: string }[];
+  loading: boolean;
 }
 
 export default function FilterList(props: FilterListProps) {
-  const { filterList } = props;
+  const { filterList, loading } = props;
   return (
-    <>
+    <Spin spinning={loading}>
       <List
         className="filter-list"
         size="small"
@@ -26,6 +27,6 @@ export default function FilterList(props: FilterListProps) {
         )}
       />
       <div className="filter-list-result">Found {filterList.length} results</div>
-    </>
+    </Spin>
   );
 }

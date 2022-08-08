@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { GetTransifyDoneMessage, ShowTransifyViewMessage } from '../../src/types/messageFromExt';
+import React, { useState, useEffect } from 'react';
 import { ReqGetTransifyMessage, ReqInitTransify } from '../../src/types/messageFromWebview';
 import { TransifyMap } from '../../src/views/sidebar/ReactViewLoader';
+import { postMessage } from '../api';
 
 export interface UseTransifyRes {
   transifyMap: TransifyMap;
@@ -14,52 +14,36 @@ export default function useTransify(): UseTransifyRes {
   const [transifyMap, setTransifyMap] = useState<TransifyMap>({ resource: {}, collection: {} });
   const [getTransifyLoading, setGetTransifyLoading] = useState<boolean>(false);
 
-  const handleMessagesFromExtension = useCallback((event: MessageEvent<Message>) => {
-    console.log('handleMessagesFromExtension', event);
-    if (event.data?.type === 'MSG_GET_TRANSIFY_DONE') {
-      const { payload } = event.data as GetTransifyDoneMessage;
-      const { success, transifyMap } = payload;
-      if (success) {
-        setTransifyMap(transifyMap || { resource: {}, collection: {} });
-      }
-      setGetTransifyLoading(false);
-    }
-  }, []);
-
   const updateTransifyMap = (value: TransifyMap) => {
     setTransifyMap(value);
   };
 
-  const initTransify = () => {
+  const initTransify = async () => {
     setGetTransifyLoading(true);
-    vscode.postMessage<ReqInitTransify>({
+    const res = await postMessage<ReqInitTransify>({
       type: 'MSG_REQ_INIT_TRANSIFY',
     });
+    setGetTransifyLoading(false);
+    if (res.success) {
+      setTransifyMap(res?.transifyMap || { resource: {}, collection: {} });
+    }
   };
 
-  const getTransify = (params: { resources: string[]; collections: string[] }) => {
+  const getTransify = async (params: { resources: string[]; collections: string[] }) => {
     setGetTransifyLoading(true);
-    vscode.postMessage<ReqGetTransifyMessage>({
+    const res = await postMessage<ReqGetTransifyMessage>({
       type: 'MSG_REQ_GET_TRANSIFY',
       payload: params,
     });
+    setGetTransifyLoading(false);
+    if (res.success) {
+      setTransifyMap(res?.transifyMap || { resource: {}, collection: {} });
+    }
   };
 
   useEffect(() => {
-    console.log('get transify key when mounted');
     initTransify();
   }, []);
-
-  useEffect(() => {
-    window.addEventListener('message', (event: MessageEvent<Message>) => {
-      console.log('message:', event);
-      handleMessagesFromExtension(event);
-    });
-
-    return () => {
-      window.removeEventListener('message', handleMessagesFromExtension);
-    };
-  }, [handleMessagesFromExtension]);
 
   return {
     transifyMap,

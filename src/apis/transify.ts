@@ -33,7 +33,6 @@ export type ReqGetTransifyKeysResponse = TransifyKeyMap;
 export function reqGetTransifyKeys(
   params: ReqGetTransifyKeysParams
 ): Promise<AxionsResponse<ReqGetTransifyKeysResponse>> {
-  console.log('reqGetTransifyKeys', params);
   const token = getTokenFromSetting();
   const { resource = defaultResource } = params;
   return axios({
