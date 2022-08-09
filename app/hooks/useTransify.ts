@@ -4,6 +4,7 @@ import { TransifyMap } from '../../src/views/sidebar/ReactViewLoader';
 import { postMessage } from '../api';
 
 export interface UseTransifyRes {
+  keyPrefix: string;
   transifyMap: TransifyMap;
   updateTransifyMap: (value: TransifyMap) => void;
   getTransifyLoading: boolean;
@@ -11,6 +12,7 @@ export interface UseTransifyRes {
 }
 
 export default function useTransify(): UseTransifyRes {
+  const [keyPrefix, setKeyPrefix] = useState<string>('');
   const [transifyMap, setTransifyMap] = useState<TransifyMap>({ resource: {}, collection: {} });
   const [getTransifyLoading, setGetTransifyLoading] = useState<boolean>(false);
 
@@ -26,6 +28,7 @@ export default function useTransify(): UseTransifyRes {
     setGetTransifyLoading(false);
     if (res.success) {
       setTransifyMap(res?.transifyMap || { resource: {}, collection: {} });
+      setKeyPrefix(res?.keyPrefix || '');
     }
   };
 
@@ -46,6 +49,7 @@ export default function useTransify(): UseTransifyRes {
   }, []);
 
   return {
+    keyPrefix,
     transifyMap,
     updateTransifyMap,
     getTransifyLoading,

@@ -23,6 +23,7 @@ export interface GetTransifyDoneMessage extends Message {
     success: boolean;
     errorMessage?: string;
     transifyMap?: TransifyMap;
+    keyPrefix?: string;
   };
 }
 

@@ -24,6 +24,7 @@ import {
   ReqGetTransifyMessage,
   ReqInitTransify,
 } from '../../types/messageFromWebview';
+import { getKeyPrefixFromSetting } from '../../utils/configuration';
 
 export interface TransifyMap {
   resource: {
@@ -57,6 +58,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
     lazyResources: [],
     lazyCollections: [],
   };
+  private keyPrefix: string = '';
 
   constructor(private readonly extensionUri: vscode.Uri) {
     this._extensionUri = extensionUri;
@@ -87,10 +89,12 @@ export class TransifySider implements vscode.WebviewViewProvider {
     }
   }
 
-  public async initTransify() {
+  public async initTransify(forceUpdate?: boolean) {
     let success = true;
     let errorMessage = '';
-    if (!this.inited) {
+    // 首次加载或强制更新时，重新读取配置和获取翻译
+    if (!this.inited || forceUpdate) {
+      this.keyPrefix = getKeyPrefixFromSetting();
       try {
         await this.getTranslatorConfig();
       } catch (e: any) {
@@ -321,7 +325,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
 
   public async msgReqInitTransify(data: ReqInitTransify) {
     const { reqId } = data;
-    const { success, errorMessage } = await this.initTransify();
+    const { success, errorMessage } = await this.initTransify(true);
     const message: GetTransifyDoneMessage = {
       reqId,
       type: 'MSG_GET_TRANSIFY_DONE',
@@ -329,6 +333,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
         success,
         errorMessage,
         transifyMap: this.transifyMap,
+        keyPrefix: this.keyPrefix,
       },
     };
     this?._view?.webview?.postMessage(message);
@@ -357,11 +362,11 @@ export class TransifySider implements vscode.WebviewViewProvider {
     // 监听来自 webview 的事件
     webviewView.webview.onDidReceiveMessage(data => {
       switch (data.type) {
-        case MsgFromWebview.MSG_REQ_ADD_TRANSIFY:
-          this.msgReqAddTransify(data);
-          break;
         case MsgFromWebview.MSG_REQ_INIT_TRANSIFY:
           this.msgReqInitTransify(data);
+          break;
+        case MsgFromWebview.MSG_REQ_ADD_TRANSIFY:
+          this.msgReqAddTransify(data);
           break;
         case MsgFromWebview.MSG_REQ_GET_TRANSIFY:
           this.msgReqGetTransify(data);
@@ -394,6 +399,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
   private _getHtmlForWebview(webview: vscode.Webview) {
     const extensionUri = this._extensionUri;
     const bundleScriptPath = utils.getUri(webview, extensionUri, ['out', 'app', 'bundle.js']);
+    // const cssPath = utils.getUri(webview, extensionUri, ['webview-ui', 'antd.min.css']);
+    // const cssPath = utils.getUri(webview, extensionUri, ['webview-ui', 'antd.dark.min.css']);
+    // <link rel="stylesheet" type="text/css" href="${cssPath}">
 
     return `<!DOCTYPE html>
 			<html lang="en">

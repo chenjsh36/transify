@@ -11,7 +11,8 @@ import useTransify from '../hooks/useTransify';
 import { listenMessage } from '../api';
 
 export const App = () => {
-  const { transifyMap, updateTransifyMap, getTransifyLoading, getTransify } = useTransify();
+  const { keyPrefix, transifyMap, updateTransifyMap, getTransifyLoading, getTransify } =
+    useTransify();
 
   useEffect(() => {
     window.addEventListener('message', (event: MessageEvent<Message>) => {
@@ -42,6 +43,7 @@ export const App = () => {
       </Space>
       <TransifyMapContext.Provider
         value={{
+          keyPrefix,
           transifyMap,
           updateTransifyMap,
           getTransifyLoading,

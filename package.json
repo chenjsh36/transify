@@ -1,4 +1,5 @@
 {
+  "publisher": "litou",
   "name": "transify",
   "displayName": "Transify",
   "description": "Shopee transify plugin",
@@ -32,8 +33,13 @@
       "properties": {
         "transify.token": {
           "type": "string",
-          "default": "Token 1fd0ed05d0034f8006025c2ed0dcf2083d8a271d",
+          "default": "Token xxx",
           "description": "Token that created from Transify Platform.(eg: 'Token xxxxxx')"
+        },
+        "transify.keyPrefix": {
+          "type": "string",
+          "default": "",
+          "description": "For various situations, the team will agree to prefix the translated words with a certain string. For examples, seller listing team will add keys that start with 'sl_', so when search or add, Transify will auto input 'sl_' for devs."
         }
       }
     },
@@ -54,7 +60,7 @@
         {
           "id": "transifySideBar",
           "title": "Transify Tool",
-          "icon": "resources/package-explorer.svg",
+          "icon": "docs/logo/t-logo.svg",
           "activationEvents": [
             "onCommand:transify.route2AddTransifyKeysView",
             "onCommand:transify.getTransifyKeyContent",
@@ -123,6 +129,7 @@
     "react-dom": "^17.0.1",
     "react-router-dom": "^5.2.0"
   },
+  "icon": "doc/logo/t-logo.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/lokalise/i18n-ally"

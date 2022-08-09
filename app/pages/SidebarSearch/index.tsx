@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect } from 'react';
 import { Input, Select, Form, FormProps } from 'antd';
 import { TransifyMapContext } from '../../context/MessageContext';
 import FilterList, { FilterListProps } from '../../components/sidebar/FilterList';
@@ -16,19 +16,28 @@ export interface AddTransifyForm {
 }
 
 export default function SidebarSearch() {
-  const { transifyMap, getTransifyLoading, getTransify } = useContext(TransifyMapContext);
+  const { keyPrefix, transifyMap, getTransifyLoading, getTransify } =
+    useContext(TransifyMapContext);
 
   // Search logic
   const { debouceUpdateFilterList, form, filterList, options } = useSearchTransify({
     transifyMap,
     getTransify,
   });
+
+  useEffect(() => {
+    const hasInputTransifyKeyField = form.getFieldValue('transifyKey');
+    if (!hasInputTransifyKeyField) {
+      form.setFieldsValue({ transifyKey: keyPrefix });
+    }
+  }, [keyPrefix, form]);
+
   const searchFormProps: FormProps = {
     form,
     name: 'searchForm',
     layout: 'vertical',
     autoComplete: 'off',
-    initialValues: { transifyKey: 'sl_' },
+    initialValues: { transifyKey: keyPrefix },
     onValuesChange: values => {
       const changedKeys = Object.keys(values);
       const hasChangedResource = changedKeys.includes('resource');
