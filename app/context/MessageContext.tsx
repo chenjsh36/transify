@@ -9,6 +9,7 @@ export const CurViewContext = React.createContext<'add' | 'search'>('add');
 export const SelectedTextContect = React.createContext<string>('');
 
 export const TransifyMapContext = React.createContext<UseTransifyRes>({
+  keyPrefix: '',
   transifyMap: {
     resource: {},
     collection: {},
