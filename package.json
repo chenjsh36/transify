@@ -125,7 +125,7 @@
     "react-dom": "^17.0.1",
     "react-router-dom": "^5.2.0"
   },
-  "icon": "doc/logo/t-logo.png",
+  "icon": "docs/logo/t-logo.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/lokalise/i18n-ally"
