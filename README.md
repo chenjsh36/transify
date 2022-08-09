@@ -1,70 +1,69 @@
-# transify README
+# Shopee Translation Tool for Visual Studio Code
 
-This is the README for your extension "transify". After writing up a brief description, we recommend including the following sections.
+Transify is a translation tool. It allows developers to quickly query, create, organize translation directly in VSCode.
+
+## Installation
+
+1. Install through VS Code extensions. Search for `Transify`.
+
+2. Go to [transify](https://transify.sea.com/me) to generate your own token.
+
+3. Open VSCode Setting Configuration and set **transify.token** that generated from step 2. eg:
+
+```json
+{
+  "transify": {
+  "token": "Token xxxxxxx"
+}
+```
+
+4. Create a file named 'module.json' under your project root dir and add resources and collections config. eg:
+
+```json
+{
+  "translator": {
+    "resources": [996],
+    "collections": [123]
+  }
+}
+```
+
+5. Click Transify icon to start fetch, create, generate transify keys.
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+### Quick Search
 
-For example if there is an image subfolder under your extension project workspace:
+Support search transify keys by resource name and transify key.
 
-\!\[feature X\]\(images/feature-x.png\)
+![Search Transify keys](/docs/images/search_keys.jpg)
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+### Quick Add
 
-## Requirements
+#### Add normal key
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+Support add key by input key and content.
+![Add normal keys](/docs/images/add_normal_keys.jpg)
+
+#### Add plural keys
+
+Support add plural keys, Trasnfiy will auto add suffix for plural keys.
+![Add plural keys](/docs/images/add_plural_keys.jpg)
 
 ## Extension Settings
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
-
-For example:
+Update settings through the `contributes.configuration` extension point.
 
 This extension contributes the following settings:
 
-* `myExtension.enable`: enable/disable this extension
-* `myExtension.thing`: set to `blah` to do something
-
-## Known Issues
-
-Calling out known issues can help limit users opening duplicate issues against your extension.
+- `transify.token`: required, generate from [transify](https://transify.sea.com/me)
 
 ## Release Notes
 
-Users appreciate release notes as you update your extension.
+### 0.0.1
 
-### 1.0.0
+1. Quick search
+2. Quick add normal keys
+3. Quick add plural keys
 
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
------------------------------------------------------------------------------------------------------------
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-**Note:** You can author your README using Visual Studio Code.  Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux)
-* Toggle preview (`Shift+CMD+V` on macOS or `Shift+Ctrl+V` on Windows and Linux)
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets
-
-### For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+---

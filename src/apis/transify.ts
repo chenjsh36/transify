@@ -7,8 +7,8 @@ const FormData = require('form-data');
 export const baseUrl = 'https://transify.seagroup.com';
 
 // TODO delete lately
-export const defaultResource = '3970';
-export const defaultToken = 'Token 1fd0ed05d0034f8006025c2ed0dcf2083d8a271d';
+export const defaultResource = '';
+export const defaultToken = '';
 
 export const getTokenFromSetting = (): string => {
   const config = vscode.workspace.getConfiguration('transify').get('token') as string;
