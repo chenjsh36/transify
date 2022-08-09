@@ -15,9 +15,7 @@ export const App = () => {
     useTransify();
 
   useEffect(() => {
-    window.addEventListener('message', (event: MessageEvent<Message>) => {
-      listenMessage(event);
-    });
+    window.addEventListener('message', listenMessage);
 
     return () => {
       window.removeEventListener('message', listenMessage);

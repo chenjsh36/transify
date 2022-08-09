@@ -46,10 +46,6 @@
     "menus": {
       "editor/context": [
         {
-          "command": "transify.getTransifyKeys",
-          "title": "Get Transify Keys"
-        },
-        {
           "command": "transify.route2AddTransifyKeysView",
           "title": "Add Transify"
         }

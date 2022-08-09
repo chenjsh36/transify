@@ -6,6 +6,7 @@ import { MinusCircleOutlined } from '@ant-design/icons';
 import { ReqAddTransifyMessage } from '../../../../src/types/messageFromWebview';
 import { TransifyKeyMap } from '../../../../src/apis/transify';
 import { postMessage } from '../../../api';
+import { ShowTransifyViewMessage } from '../../../../src/types/messageFromExt';
 
 const { TextArea } = Input;
 
@@ -47,6 +48,26 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     setType(newType);
     setResourceId(newResourceId);
   }, [resource]);
+
+  useEffect(() => {
+    const listenAddKeyMessage = (event: MessageEvent<Message>) => {
+      const { reqId, payload, type } = event.data;
+      if (type === 'MSG_SHOW_TRANSIFY_VIEW') {
+        const { type, selectedText } = (event.data as ShowTransifyViewMessage).payload;
+        if (type === 'add') {
+          setExpand(true);
+        }
+        addForm.setFieldsValue({
+          transifyKey: selectedText || '',
+        });
+      }
+    };
+    window.addEventListener('message', listenAddKeyMessage);
+
+    return () => {
+      window.removeEventListener('message', listenAddKeyMessage);
+    };
+  }, [addForm]);
 
   const onShowAddForm = () => {
     addForm.setFieldsValue({
