@@ -5,6 +5,7 @@ import { CredentialsManager } from './drive/credentials/credentialsManager';
 import { CredentialsConfigurator } from './credentialsConfigurator';
 import { DriveAuthenticator } from './auth/driveAuthenticator';
 import { GoogleDriveFileProvider } from './drive/model/googleDriveFileProvider';
+import { GoogleSheetProvider } from './drive/model/googleSheetProvider';
 
 export const CONFIGURE_CREDENTIALS_COMMAND = 'transify.google.configureCredentials';
 
@@ -33,6 +34,7 @@ export function activate(context: vscode.ExtensionContext) {
   const driveAuthenticator = new DriveAuthenticator(credentialsManager);
   const credentialsConfigurator = new CredentialsConfigurator(driveAuthenticator);
   const googleFileProvider = new GoogleDriveFileProvider(driveAuthenticator);
+  const googleSheetProvider = new GoogleSheetProvider(driveAuthenticator);
 
   context.subscriptions.push(
     vscode.commands.registerCommand(CONFIGURE_CREDENTIALS_COMMAND, () => {
@@ -45,9 +47,22 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand('transify.google.drive.files', () => {
       vscode.window.showInformationMessage('Start transify.google.drive.files');
-      googleFileProvider.provideFiles('root').then(res => {
-        console.log('drive files:', res);
-      });
+      // googleFileProvider.provideFiles('root').then(res => {
+      //   console.log('drive files:', res);
+      // });
+      googleSheetProvider
+        .getValues('1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k', 'SPML-1')
+        .then(res => {
+          console.log('sheets:', res);
+        });
+      googleSheetProvider.update(
+        '1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k',
+        'SPML-1!A1:B1',
+        {},
+        {
+          values: [[1, 2, 3, 4]],
+        }
+      );
     })
   );
 }

@@ -4,7 +4,7 @@ import {
   CREDENTIALS_JSON_SERVICE,
   TOKENS_JSON_SERVICE,
 } from '../drive/credentials/credentialsManager';
-const { OAuth2Client } = require('google-auth-library');
+const { OAuth2Client, GoogleAuth } = require('google-auth-library');
 const { google } = require('googleapis');
 const http = require('http');
 const url = require('url');
@@ -17,6 +17,8 @@ const SCOPES = [
   'https://www.googleapis.com/auth/drive.file',
   'https://www.googleapis.com/auth/drive',
   'https://www.googleapis.com/auth/drive.readonly',
+  'https://www.googleapis.com/auth/spreadsheets.readonly',
+  'https://www.googleapis.com/auth/spreadsheets',
 ];
 
 // Port and endpoint where this extension will listen for the OAuth2 token
@@ -125,6 +127,7 @@ export class DriveAuthenticator {
     return new Promise((resolve, reject) => {
       const { client_secret, client_id, redirect_uris } = credentials.installed;
       this.oAuth2Client = new OAuth2Client(client_id, client_secret, OAUTH_ENDPOINT);
+      // this.oAuth2Client = new google.auth.OAuth2(client_id, client_secret, OAUTH_ENDPOINT);
       this.credentialsManager
         .retrievePassword(TOKENS_JSON_SERVICE)
         .then(token => {
