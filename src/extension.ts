@@ -1,61 +1,53 @@
 import * as vscode from 'vscode';
 import { getSelectedText } from './utils';
 import { TransifySider } from './views/sidebar/ReactViewLoader';
-const fs = require('fs');
+import { CredentialsManager } from './drive/credentials/credentialsManager';
+import { CredentialsConfigurator } from './credentialsConfigurator';
+import { DriveAuthenticator } from './auth/driveAuthenticator';
+import { GoogleDriveFileProvider } from './drive/model/googleDriveFileProvider';
+
+export const CONFIGURE_CREDENTIALS_COMMAND = 'transify.google.configureCredentials';
 
 export function activate(context: vscode.ExtensionContext) {
-  vscode.workspace.findFiles('module.json', '/node_modules/', 1).then((values: vscode.Uri[]) => {
-    if (values.length) {
-      fs.readFile(values[0].path, 'utf-8', (err: any, data: string) => {
-        if (err) {
-          console.error(err);
-          return;
-        }
-        let moduleJson = {
-          translator: {
-            resources: [],
-            collections: [],
-            lazyResources: [],
-            lazyCollections: [],
-          },
-        };
-        try {
-          moduleJson = JSON.parse(data);
-        } catch (e) {
-          console.error(e);
-        }
-      });
-    }
-  });
-  // fs.readdir(process.cwd(), (_err: any, files: any) => {
-  //   files.forEach((file: any) => {
-  //   });
-  // });
-  // 注册 activaty bar 的 views
   const provider = new TransifySider(context.extensionUri);
+
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(TransifySider.viewType, provider, {
       webviewOptions: { retainContextWhenHidden: true },
     })
   );
-
-  // 注册 transify.route2AddTransifyKeysView 命令
   context.subscriptions.push(
     vscode.commands.registerCommand('transify.route2AddTransifyKeysView', () => {
-      vscode.window.showInformationMessage('transify.route2AddTransifyKeysView');
-
       const selectedText = getSelectedText();
       provider.showAddTransifyView(selectedText);
-      // HelloWorldPanel.render(context.extensionUri, selectedText);
     })
   );
-
-  // 注册 transify.getTransifyKeys 命令
   context.subscriptions.push(
     vscode.commands.registerCommand('transify.getTransifyKeys', () => {
       vscode.window.showInformationMessage('transify.getTransifyKeys');
-      const selectedText = getSelectedText();
       provider.initTransify();
+    })
+  );
+
+  const credentialsManager = new CredentialsManager();
+  const driveAuthenticator = new DriveAuthenticator(credentialsManager);
+  const credentialsConfigurator = new CredentialsConfigurator(driveAuthenticator);
+  const googleFileProvider = new GoogleDriveFileProvider(driveAuthenticator);
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(CONFIGURE_CREDENTIALS_COMMAND, () => {
+      credentialsConfigurator.configureCredentials();
+    })
+  );
+
+  credentialsConfigurator.checkCredentialsConfigured();
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('transify.google.drive.files', () => {
+      vscode.window.showInformationMessage('Start transify.google.drive.files');
+      googleFileProvider.provideFiles('root').then(res => {
+        console.log('drive files:', res);
+      });
     })
   );
 }

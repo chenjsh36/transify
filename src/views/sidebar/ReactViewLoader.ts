@@ -42,6 +42,8 @@ export interface TranslatorConfig {
   lazyCollections: string[];
 }
 
+// this method is called when your extension is activated
+// your extension is activated the very first time the command is executed
 export class TransifySider implements vscode.WebviewViewProvider {
   public static readonly viewType = 'transifySideBar';
 
