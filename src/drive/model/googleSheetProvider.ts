@@ -1,23 +1,28 @@
-const { google } = require('googleapis');
+import { google, sheets_v4 } from 'googleapis';
 
 import { DriveAuthenticator } from '../../auth/driveAuthenticator';
 
 export class GoogleSheetProvider {
   constructor(private authenticator: DriveAuthenticator) {}
 
+  /**
+   * From https://developers.google.com/sheets/api/guides/create?hl=en_US
+   * Create a google spreadsheet
+   * @param {string} title Spreadsheets title
+   * @return {string} Created spreadsheets ID
+   */
   async create(title: string) {
     const auth = await this.authenticator.authenticate();
     const service = sheet(auth);
-    const resource = {
-      properties: {
-        title,
-      },
-    };
     try {
       const spreadsheet = await service.spreadsheets.create({
-        resource,
-        fields: 'spreadsheetId',
+        requestBody: {
+          properties: {
+            title,
+          },
+        },
       });
+      console.log(spreadsheet);
       return spreadsheet.data.spreadsheetId;
     } catch (e) {
       throw e;
@@ -55,27 +60,54 @@ export class GoogleSheetProvider {
    * @param {(string[])[]} resource A 2d array of values to update.
    * @return {obj} spreadsheet information
    */
-  async update(spreadsheetId: string, range: string, valueInputOption: any, resource: any) {
+  async update(spreadsheetId: string, range: string, valueInputOption: string, values: any[][]) {
     const auth = await this.authenticator.authenticate();
-    const service = sheet(auth);
+    const service: sheets_v4.Sheets = sheet(auth);
     try {
-      const result = await service.spreadsheets.values.update({
+      const result = service.spreadsheets.values.update({
         spreadsheetId,
-        range: 'SPML-1!A1:B1',
-        valueInputOption: 'RAW',
-        resource: {
-          values: [['hello', 'world']],
+        range: range, // 'SPML-1!A1:B1',
+        valueInputOption: valueInputOption, // 'RAW',
+        requestBody: {
+          values: values, // [['requst', 'body']],
         },
       });
-      // console.log('update sheet', result);
       return result;
+    } catch (e) {
+      throw e;
+    }
+  }
+
+  async append({
+    spreadsheetId,
+    range,
+    valueInputOption,
+    values,
+  }: {
+    spreadsheetId: string;
+    range: string;
+    valueInputOption: string;
+    values: any[][];
+  }) {
+    const auth = await this.authenticator.authenticate();
+    const service: sheets_v4.Sheets = sheet(auth);
+    try {
+      const result = service.spreadsheets.values.append({
+        spreadsheetId,
+        range,
+        valueInputOption,
+        requestBody: {
+          values,
+        },
+      });
+      console.log('append', result);
     } catch (e) {
       throw e;
     }
   }
 }
 
-function sheet(auth: any): any {
-  const sheets = google.sheets({ version: 'v4', auth });
+function sheet(auth: any): sheets_v4.Sheets {
+  const sheets: sheets_v4.Sheets = google.sheets({ version: 'v4', auth });
   return sheets;
 }

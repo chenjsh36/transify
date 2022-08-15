@@ -50,19 +50,20 @@ export function activate(context: vscode.ExtensionContext) {
       // googleFileProvider.provideFiles('root').then(res => {
       //   console.log('drive files:', res);
       // });
-      googleSheetProvider
-        .getValues('1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k', 'SPML-1')
-        .then(res => {
-          console.log('sheets:', res);
-        });
-      googleSheetProvider.update(
-        '1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k',
-        'SPML-1!A1:B1',
-        {},
-        {
-          values: [[1, 2, 3, 4]],
-        }
-      );
+      // googleSheetProvider
+      //   .getValues('1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k', 'SPML-1')
+      //   .then(res => {
+      //     console.log('sheets:', res);
+      //   });
+      googleSheetProvider.create('new transify - SPML-1025');
+      // googleSheetProvider.update(
+      //   '1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k',
+      //   'SPML-1!A1:B1',
+      //   {},
+      //   {
+      //     values: [[1, 2, 3, 4]],
+      //   }
+      // );
     })
   );
 }
