@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ReqGetTransifyMessage, ReqInitTransify } from '../../src/types/messageFromWebview';
-import { TransifyMap } from '../../src/views/sidebar/ReactViewLoader';
+import { TransifyMap } from '../../src/transify/transifyProvider';
 import { postMessage } from '../api';
 
 export interface UseTransifyRes {

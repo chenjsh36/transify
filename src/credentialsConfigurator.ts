@@ -58,4 +58,17 @@ export class CredentialsConfigurator {
         }
       });
   }
+
+  clearCredentialsAndToken(): void {
+    this.authenticator
+      .clearCredentialsAndToken()
+      .then(() => {
+        window
+          .showInformationMessage('Already clear Google Drive API credentials configured.');
+      })
+      .catch(() => {
+        window
+          .showInformationMessage('Clear Google Drive API credentials configured failed. Credentials may not existed.');
+      });
+  }
 }

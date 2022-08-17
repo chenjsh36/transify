@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useDebounceFn } from 'ahooks';
 import { Form } from 'antd';
-import { TransifyMap } from '../../src/views/sidebar/ReactViewLoader';
+import { TransifyMap } from '../../src/transify/transifyProvider';
 import { ReqGetTransifyMessage } from '../../src/types/messageFromWebview';
 
 export interface UseSearchTransifyProps {

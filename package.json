@@ -13,7 +13,7 @@
   "activationEvents": [
     "onStartupFinished",
     "onView:transifySideBar",
-    "onCommand:transify.route2AddTransifyKeysView",
+    "onCommand:transify.showAddPannel",
     "onCommand:transify.getTransifyKeys"
   ],
   "main": "./out/src/extension.js",
@@ -21,15 +21,23 @@
     "commands": [
       {
         "command": "transify.getTransifyKeys",
-        "title": "Get Transify Keys"
+        "title": "Transify: Get Keys"
       },
       {
-        "command": "transify.route2AddTransifyKeysView",
-        "title": "Add Transify"
+        "command": "transify.showAddPannel",
+        "title": "Transify: Add Keys"
       },
       {
         "command": "transify.google.drive.files",
-        "title": "Get Google Drive Files"
+        "title": "Transify: Get Google Drive Files"
+      },
+      {
+        "command": "transify.google.clearCredentialsToken",
+        "title": "Transify: Clear Google Credentials & Token"
+      },
+      {
+        "command": "transify.google.configureCredentials",
+        "title": "Transify: Config Google Credentials"
       }
     ],
     "configuration": {
@@ -44,13 +52,18 @@
           "type": "string",
           "default": "",
           "description": "For various situations, the team will agree to prefix the translated words with a certain string. For examples, seller listing team will add keys that start with 'sl_', so when search or add, Transify will auto input 'sl_' for devs."
+        },
+        "transify.spreadsheetId": {
+          "type": "string",
+          "default": "",
+          "description": "Set the spreadsheet ID in your Google Sheets URL. https://developers.google.com/sheets/api/guides/concepts?hl=en#spreadsheet_id"
         }
       }
     },
     "menus": {
       "editor/context": [
         {
-          "command": "transify.route2AddTransifyKeysView",
+          "command": "transify.showAddPannel",
           "title": "Add Transify"
         }
       ]
@@ -62,7 +75,7 @@
           "title": "Transify Tool",
           "icon": "docs/logo/t-logo.svg",
           "activationEvents": [
-            "onCommand:transify.route2AddTransifyKeysView",
+            "onCommand:transify.showAddPannel",
             "onCommand:transify.getTransifyKeyContent",
             "onView:transifySideBar"
           ]

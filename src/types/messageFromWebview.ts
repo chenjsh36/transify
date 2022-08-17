@@ -21,6 +21,8 @@ export interface ReqAddTransifyMessage extends Message {
   payload: {
     resource: string;
     transifyKeyMap: TransifyKeyMap; // 支持添加复数 keys
+    sync2GoogleSheet: boolean;
+    sheetTitle?: string;
   };
 }
 

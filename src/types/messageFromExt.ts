@@ -1,4 +1,4 @@
-import { TransifyMap } from '../views/sidebar/ReactViewLoader';
+import { TransifyMap } from '../transify/transifyProvider';
 export type MessageType =
   | 'MSG_SHOW_TRANSIFY_VIEW'
   | 'MSG_GET_TRANSIFY_DONE'

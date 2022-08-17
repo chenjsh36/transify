@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Input, Select, Form, FormProps, Button, Space, Radio } from 'antd';
+import { Input, Select, Form, FormProps, Button, Space, Radio, Checkbox } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { MinusCircleOutlined } from '@ant-design/icons';
 
@@ -19,6 +19,8 @@ export interface AddTransifyForm {
     transifyKey: string;
     transifyContent: string;
   }[];
+  sync2GoogleSheet: boolean;
+  sheetTitle?: string;
 }
 
 export interface AddTransifyFormProps {
@@ -147,7 +149,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       }
     },
     onFinish: async (values: AddTransifyForm) => {
-      const { transifyKey, transifyContent, transifyKeyType, pluralKeys } = values;
+      const { transifyKey, transifyContent, transifyKeyType, pluralKeys, sync2GoogleSheet, sheetTitle} = values;
       const transifyKeyMap: TransifyKeyMap = {
         [transifyKey]: transifyContent,
       };
@@ -162,6 +164,8 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
         payload: {
           resource: resourceId,
           transifyKeyMap,
+          sync2GoogleSheet,
+          sheetTitle,
         },
       });
       if (res.success) {
@@ -193,13 +197,13 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
             name="transifyKey"
             rules={[{ required: true, message: 'Please input transify key' }]}
           >
-            <Input placeholder="Transify key" />
+            <Input placeholder="New Transify key" />
           </Form.Item>
           <Form.Item
             name="transifyContent"
             rules={[{ required: true, message: 'Please input transify content' }]}
           >
-            <TextArea rows={4} placeholder="Transify content" />
+            <TextArea rows={4} placeholder="New Transify content" />
           </Form.Item>
           <Form.Item
             noStyle
@@ -253,7 +257,34 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               return null;
             }}
           </Form.Item>
-
+          <Form.Item
+            name="sync2GoogleSheet"
+            valuePropName="checked"
+          >
+            <Checkbox>Sync to Goggle Sheet</Checkbox>
+          </Form.Item>
+          <Form.Item
+            noStyle
+            shouldUpdate={(preValue, curValue) => {
+              return preValue.sync2GoogleSheet !== curValue.sync2GoogleSheet;
+            }}
+          >
+            {({ getFieldValue }) => {
+              const sync2GoogleSheet = getFieldValue('sync2GoogleSheet');
+              console.log('sync2GoogleSheet:', sync2GoogleSheet);
+              if (!sync2GoogleSheet) {
+                return null;
+              }
+              return (
+                <Form.Item
+                  name="sheetTitle"
+                  rules={[{ required: true, message: 'Please input sheet ID' }]}
+                >
+                  <Input placeholder='Sheet id'></Input>
+                </Form.Item>
+              );
+            }}
+          </Form.Item>
           <Form.Item>
             <Space>
               <Button

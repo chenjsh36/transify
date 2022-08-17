@@ -10,7 +10,7 @@ const http = require('http');
 const url = require('url');
 const destroyer = require('server-destroy');
 import * as fs from 'fs';
-import { CONFIGURE_CREDENTIALS_COMMAND } from '../extension';
+import * as Commands from '../constants/commands';
 
 // If modifying these scopes, delete token.json.
 const SCOPES = [
@@ -50,7 +50,7 @@ export class DriveAuthenticator {
           .storePassword(content.toString(), CREDENTIALS_JSON_SERVICE)
           .then(() => {
             // Credentials have been successfully stored.
-            // So, we need to check whether any remaining auth token exists
+            // Need to check whether any remaining auth token exists
             this.credentialsManager
               .retrievePassword(TOKENS_JSON_SERVICE)
               .then(() => {
@@ -105,6 +105,12 @@ export class DriveAuthenticator {
     });
   }
 
+  clearCredentialsAndToken() {
+    const p1 = this.credentialsManager.removePassword(CREDENTIALS_JSON_SERVICE);
+    const p2 = this.credentialsManager.removePassword(TOKENS_JSON_SERVICE);
+    return Promise.all([p1, p2]);
+  }
+
   private showMissingCredentialsMessage(): void {
     const configureButton = 'Configure credentials';
     window
@@ -114,7 +120,7 @@ export class DriveAuthenticator {
       )
       .then(selectedButton => {
         if (selectedButton === configureButton) {
-          commands.executeCommand(CONFIGURE_CREDENTIALS_COMMAND);
+          commands.executeCommand(Commands.CONFIGURE_CREDENTIALS_COMMAND);
         }
       });
   }

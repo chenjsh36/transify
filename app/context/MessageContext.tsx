@@ -1,5 +1,5 @@
 import React from 'react';
-import { TransifyMap } from '../../src/views/sidebar/ReactViewLoader';
+import { TransifyMap } from '../../src/transify/transifyProvider';
 import { UseTransifyRes } from '../hooks/useTransify';
 
 export const MessagesContext = React.createContext<string[]>([]);

@@ -6,29 +6,11 @@ import { CredentialsConfigurator } from './credentialsConfigurator';
 import { DriveAuthenticator } from './auth/driveAuthenticator';
 import { GoogleDriveFileProvider } from './drive/model/googleDriveFileProvider';
 import { GoogleSheetProvider } from './drive/model/googleSheetProvider';
+import * as Commands from './constants/commands';
+import { TransifyProvider } from './transify/transifyProvider';
 
-export const CONFIGURE_CREDENTIALS_COMMAND = 'transify.google.configureCredentials';
 
 export function activate(context: vscode.ExtensionContext) {
-  const provider = new TransifySider(context.extensionUri);
-
-  context.subscriptions.push(
-    vscode.window.registerWebviewViewProvider(TransifySider.viewType, provider, {
-      webviewOptions: { retainContextWhenHidden: true },
-    })
-  );
-  context.subscriptions.push(
-    vscode.commands.registerCommand('transify.route2AddTransifyKeysView', () => {
-      const selectedText = getSelectedText();
-      provider.showAddTransifyView(selectedText);
-    })
-  );
-  context.subscriptions.push(
-    vscode.commands.registerCommand('transify.getTransifyKeys', () => {
-      vscode.window.showInformationMessage('transify.getTransifyKeys');
-      provider.initTransify();
-    })
-  );
 
   const credentialsManager = new CredentialsManager();
   const driveAuthenticator = new DriveAuthenticator(credentialsManager);
@@ -36,13 +18,40 @@ export function activate(context: vscode.ExtensionContext) {
   const googleFileProvider = new GoogleDriveFileProvider(driveAuthenticator);
   const googleSheetProvider = new GoogleSheetProvider(driveAuthenticator);
 
+  const transifyProvider = new TransifyProvider();
+  const siderBarProvider = new TransifySider(context.extensionUri, transifyProvider, googleSheetProvider);
+
   context.subscriptions.push(
-    vscode.commands.registerCommand(CONFIGURE_CREDENTIALS_COMMAND, () => {
+    vscode.window.registerWebviewViewProvider(TransifySider.viewType, siderBarProvider, {
+      webviewOptions: { retainContextWhenHidden: true },
+    })
+  );
+  context.subscriptions.push(
+    vscode.commands.registerCommand(Commands.SHOW_ADD_PANNEL, () => {
+      const selectedText = getSelectedText();
+      siderBarProvider.showAddTransifyView(selectedText);
+    })
+  );
+  context.subscriptions.push(
+    vscode.commands.registerCommand(Commands.GET_TRANSIFY_KEYS, () => {
+      vscode.window.showInformationMessage('transify.getTransifyKeys');
+      siderBarProvider.transifyProvider.initTransify();
+    })
+  );
+
+
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(Commands.CONFIGURE_CREDENTIALS_COMMAND, () => {
       credentialsConfigurator.configureCredentials();
     })
   );
 
-  credentialsConfigurator.checkCredentialsConfigured();
+  context.subscriptions.push(
+    vscode.commands.registerCommand(Commands.CLEAR_CREDENTIALS_TOKEN, () => {
+      credentialsConfigurator.clearCredentialsAndToken();
+    })
+  );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('transify.google.drive.files', () => {
@@ -55,7 +64,7 @@ export function activate(context: vscode.ExtensionContext) {
       //   .then(res => {
       //     console.log('sheets:', res);
       //   });
-      googleSheetProvider.create('new transify - SPML-1025');
+      googleSheetProvider.createSpreadsheet('new transify - SPML-1025');
       // googleSheetProvider.update(
       //   '1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k',
       //   'SPML-1!A1:B1',
@@ -66,6 +75,9 @@ export function activate(context: vscode.ExtensionContext) {
       // );
     })
   );
+
+  credentialsConfigurator.checkCredentialsConfigured();
+
 }
 
 // this method is called when your extension is deactivated

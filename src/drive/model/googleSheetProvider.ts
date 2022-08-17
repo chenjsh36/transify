@@ -1,4 +1,7 @@
+import * as os from 'os';
 import { google, sheets_v4 } from 'googleapis';
+import { window } from 'vscode';
+import { TransifyKeyMap } from '../../apis/transify';
 
 import { DriveAuthenticator } from '../../auth/driveAuthenticator';
 
@@ -11,21 +14,58 @@ export class GoogleSheetProvider {
    * @param {string} title Spreadsheets title
    * @return {string} Created spreadsheets ID
    */
-  async create(title: string) {
+  async createSpreadsheet(title: string) {
     const auth = await this.authenticator.authenticate();
     const service = sheet(auth);
     try {
-      const spreadsheet = await service.spreadsheets.create({
+      const res = await service.spreadsheets.create({
         requestBody: {
           properties: {
             title,
           },
         },
       });
-      console.log(spreadsheet);
-      return spreadsheet.data.spreadsheetId;
+      console.log(res);
+      return res.data;
     } catch (e) {
       throw e;
+    }
+  }
+
+  async getSpreadsheet(params: sheets_v4.Params$Resource$Spreadsheets$Get) {
+    const auth = await this.authenticator.authenticate();
+    const service = sheet(auth);
+    try {
+      const res = await service.spreadsheets.get(params);
+      return res.data;
+    } catch (e) {
+      throw e;
+    }
+  }
+
+  async addSheet(params: {
+    title: string;
+    spreadsheetId: string;
+  }) {
+    const auth = await this.authenticator.authenticate();
+    const service = sheet(auth);
+    try {
+      const res = await service.spreadsheets.batchUpdate({
+        spreadsheetId: params.spreadsheetId,
+        requestBody: {
+          requests: [
+            {
+              addSheet: {
+                properties: {
+                  title: params.title,
+                }
+              }
+            }
+          ]
+        }
+      });
+    } catch(e) {
+
     }
   }
 
@@ -101,9 +141,80 @@ export class GoogleSheetProvider {
         },
       });
       console.log('append', result);
+      return result;
     } catch (e) {
       throw e;
     }
+  }
+
+  async appendTransifyKeys({
+    spreadsheetId,
+    resource,
+    transifyKeyMap,
+    sheetTitle,
+  }: {
+    spreadsheetId: string;
+    resource: string;
+    transifyKeyMap: TransifyKeyMap;
+    sheetTitle?: string;
+  }) {
+    const auth = await this.authenticator.authenticate();
+    const service: sheets_v4.Sheets = sheet(auth);
+
+    let targetSheets: sheets_v4.Schema$Sheet[] = [];
+
+    // 1. Check if spread sheet and sheet exist
+    try {
+      const spreadsheet = await service.spreadsheets.get({
+        spreadsheetId,
+      });
+      targetSheets = spreadsheet?.data?.sheets ?? [];
+    } catch(e: any) {
+      window.showErrorMessage(`Get spread sheet [${spreadsheetId}] failed: ${e.message}`);
+      throw e;
+    }
+    
+    // 2. Add sheet and init sheet
+    let ifSheetExist = targetSheets.some(item => item.properties?.title === sheetTitle);
+    if (!ifSheetExist) {
+      try {
+        await service.spreadsheets.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            requests: [
+              {
+                addSheet: {
+                  properties: {
+                    title: sheetTitle,
+                    index: 0,
+                  }
+                }
+              }
+            ]
+          }
+        });
+      } catch (e: any) {
+        window.showErrorMessage(`Add sheet [${sheetTitle}] to spread sheet [${spreadsheetId}] failed: ${e.message}`);
+        throw e;
+      }
+    }
+
+    // 3. append values
+    const range = `${sheetTitle}!A1:E1`;
+    const resourceUrl = `https://transify.sea.com/resources/${resource}`;
+    const values: any[][] = ifSheetExist ? [] : [['key', 'resource', 'content', 'devs', 'update time']];
+    const date = (new Date()).toString();
+    const username = os.userInfo().username;
+    Object.keys(transifyKeyMap).forEach((key) => {
+      const content = transifyKeyMap[key];
+      values.push([key, resourceUrl, content, username, date]);
+    });
+    this.append({
+      spreadsheetId,
+      range,
+      valueInputOption: 'RAW',
+      values,
+    });
   }
 }
 
