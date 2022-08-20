@@ -62,7 +62,7 @@ export class TransifyProvider {
         await this.getTranslatorConfig();
       } catch (e: any) {
         success = false;
-        errorMessage = e?.message || `Get transify config failed.`;
+        errorMessage = e?.message || `'module.json' does not exist in current project, please config and reload.`;
       }
       if (success) {
         const res = await this.getCollectionsAndResources({

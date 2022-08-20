@@ -25,7 +25,6 @@ export class GoogleSheetProvider {
           },
         },
       });
-      console.log(res);
       return res.data;
     } catch (e) {
       throw e;
@@ -84,7 +83,6 @@ export class GoogleSheetProvider {
         range,
       });
       const numRows = result.data.values ? result.data.values.length : 0;
-      console.log(`${numRows} rows retrieved.`);
       return result;
     } catch (err) {
       // TODO (developer) - Handle exception
@@ -140,7 +138,6 @@ export class GoogleSheetProvider {
           values,
         },
       });
-      console.log('append', result);
       return result;
     } catch (e) {
       throw e;

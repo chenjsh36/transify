@@ -3,17 +3,20 @@ import * as utils from '../../utils';
 import * as MsgFromWebview from '../../constants/messageFromWebview';
 import {
   AddTransifyDoneMessage,
+  GetJiraIdDoneMessage,
   GetTransifyDoneMessage,
   ShowTransifyViewMessage,
 } from '../../types/messageFromExt';
 import {
   ReqAddTransifyMessage,
+  ReqGetJiraId,
   ReqGetTransifyMessage,
   ReqInitTransify,
 } from '../../types/messageFromWebview';
 import { TransifyProvider } from '../../transify/transifyProvider';
 import { GoogleSheetProvider } from '../../drive/model/googleSheetProvider';
 import { DriveExtensionSettings } from '../../driveExtensionSettings';
+import { getJiraIdFromCurrentBranch } from '../../utils/command';
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
@@ -49,6 +52,10 @@ export class TransifySider implements vscode.WebviewViewProvider {
 
   // ---------------- Start 处理来自 webview 的事件 ---------------------------
 
+  /**
+   * Add new transify keys and sync to Google sheet
+   * @param data new transify keys data
+   */
   public async msgReqAddTransify(data: ReqAddTransifyMessage) {
     const { resource, transifyKeyMap, sync2GoogleSheet, sheetTitle } = data.payload;
     const { reqId } = data;
@@ -75,6 +82,11 @@ export class TransifySider implements vscode.WebviewViewProvider {
     this?._view?.webview?.postMessage(message);
   }
 
+  /**
+   * Get transify keys from resources or coleections
+   * @param data resources or collections
+   * @returns 
+   */
   public async msgReqGetTransify(data: ReqGetTransifyMessage) {
     const { resources, collections } = data.payload;
     const { reqId } = data;
@@ -110,6 +122,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
     }
   }
 
+  /**
+   * Get config setting and transify keys.
+   */
   public async msgReqInitTransify(data: ReqInitTransify) {
     const { reqId } = data;
     const { success, errorMessage } = await this.transifyProvider.initTransify(true);
@@ -121,6 +136,22 @@ export class TransifySider implements vscode.WebviewViewProvider {
         errorMessage,
         transifyMap: this.transifyProvider.transifyMap,
         keyPrefix: this.transifyProvider.keyPrefix,
+      },
+    };
+    this?._view?.webview?.postMessage(message);
+  }
+
+  public async msgReqGetJiraId(data: ReqGetJiraId) {
+    const { reqId } = data;
+    const {jiraId, branchName} = await getJiraIdFromCurrentBranch();
+    const message: GetJiraIdDoneMessage = {
+      reqId,
+      type: 'MSG_GET_JIRA_ID_DONE',
+      payload: {
+        success: true,
+        errorMessage: '',
+        jiraId,
+        branchName,
       },
     };
     this?._view?.webview?.postMessage(message);
@@ -161,6 +192,8 @@ export class TransifySider implements vscode.WebviewViewProvider {
         case MsgFromWebview.MSG_REQ_RELOAD:
           vscode.commands.executeCommand('workbench.action.webview.reloadWebviewAction');
           break;
+        case MsgFromWebview.MSG_REQ_GET_JIRA_ID:
+          this.msgReqGetJiraId(data);
         // case 'colorSelected': {
         //   vscode.window.activeTextEditor?.insertSnippet(new vscode.SnippetString(`#${data.value}`));
         //   break;

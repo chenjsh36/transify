@@ -8,10 +8,9 @@ import { GoogleDriveFileProvider } from './drive/model/googleDriveFileProvider';
 import { GoogleSheetProvider } from './drive/model/googleSheetProvider';
 import * as Commands from './constants/commands';
 import { TransifyProvider } from './transify/transifyProvider';
-
+import { execCommand, getJiraIdFromCurrentBranch } from './utils/command';
 
 export function activate(context: vscode.ExtensionContext) {
-
   const credentialsManager = new CredentialsManager();
   const driveAuthenticator = new DriveAuthenticator(credentialsManager);
   const credentialsConfigurator = new CredentialsConfigurator(driveAuthenticator);
@@ -19,7 +18,11 @@ export function activate(context: vscode.ExtensionContext) {
   const googleSheetProvider = new GoogleSheetProvider(driveAuthenticator);
 
   const transifyProvider = new TransifyProvider();
-  const siderBarProvider = new TransifySider(context.extensionUri, transifyProvider, googleSheetProvider);
+  const siderBarProvider = new TransifySider(
+    context.extensionUri,
+    transifyProvider,
+    googleSheetProvider
+  );
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(TransifySider.viewType, siderBarProvider, {
@@ -39,8 +42,6 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
-
-
   context.subscriptions.push(
     vscode.commands.registerCommand(Commands.CONFIGURE_CREDENTIALS_COMMAND, () => {
       credentialsConfigurator.configureCredentials();
@@ -56,6 +57,7 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand('transify.google.drive.files', () => {
       vscode.window.showInformationMessage('Start transify.google.drive.files');
+
       // googleFileProvider.provideFiles('root').then(res => {
       //   console.log('drive files:', res);
       // });
@@ -64,7 +66,7 @@ export function activate(context: vscode.ExtensionContext) {
       //   .then(res => {
       //     console.log('sheets:', res);
       //   });
-      googleSheetProvider.createSpreadsheet('new transify - SPML-1025');
+      // googleSheetProvider.createSpreadsheet('new transify - SPML-1025');
       // googleSheetProvider.update(
       //   '1auZL9tfioh4co0EfQXPbNxqKxyi0Fu24qipQil7p-8k',
       //   'SPML-1!A1:B1',
@@ -73,11 +75,20 @@ export function activate(context: vscode.ExtensionContext) {
       //     values: [[1, 2, 3, 4]],
       //   }
       // );
+      getJiraIdFromCurrentBranch().then(jiraId => {
+        vscode.window.showInformationMessage(`current jira id: ${jiraId}`);
+      });
+
+      // debugger;
+      // const path = vscode.workspace.workspaceFolders;
+      // console.log('path:', path);
+      // const workspacePath = path?.[0]?.uri;
+      // if (workspacePath?.path) {
+      // }
     })
   );
 
   credentialsConfigurator.checkCredentialsConfigured();
-
 }
 
 // this method is called when your extension is deactivated

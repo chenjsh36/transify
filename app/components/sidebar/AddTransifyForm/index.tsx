@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Input, Select, Form, FormProps, Button, Space, Radio, Checkbox } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
 import { MinusCircleOutlined } from '@ant-design/icons';
 
-import { ReqAddTransifyMessage } from '../../../../src/types/messageFromWebview';
+import { ReqAddTransifyMessage, ReqGetJiraId } from '../../../../src/types/messageFromWebview';
 import { TransifyKeyMap } from '../../../../src/apis/transify';
 import { postMessage } from '../../../api';
-import { ShowTransifyViewMessage } from '../../../../src/types/messageFromExt';
+import {
+  GetJiraIdDoneMessage,
+  ShowTransifyViewMessage,
+} from '../../../../src/types/messageFromExt';
 
-const { TextArea } = Input;
+const { TextArea, Search } = Input;
 
 export interface AddTransifyForm {
   transifyKeyType: TransifyKeyTypeEnum;
@@ -45,6 +48,9 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
   const [resourceId, setResourceId] = useState<string>('');
   const [addLoading, setAddLoading] = useState<boolean>(false);
 
+  const [jiraLoading, setJiraLoading] = useState<boolean>(false);
+  const [branchName, setBranchName] = useState<string>('');
+
   useEffect(() => {
     const [newType, newResourceId] = (resource ?? '').split('-');
     setType(newType);
@@ -75,6 +81,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     addForm.setFieldsValue({
       transifyKey: props.search ?? '',
     });
+    getJiraId();
     setExpand(true);
   };
   const onCancelAddForm = () => {
@@ -131,6 +138,31 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       });
     }
   };
+
+  const getJiraId = async () => {
+    setJiraLoading(true);
+    let newJiraId = '';
+    let newBranchName = '';
+    try {
+      const res = await postMessage<ReqGetJiraId>({
+        type: 'MSG_REQ_GET_JIRA_ID',
+      });
+      if (res.success) {
+        newJiraId = res?.jiraId;
+        newBranchName = res?.branchName;
+        // setJIraId(res?.jiraId);
+      }
+    } catch (e) {
+      console.error('err:', e);
+    }
+
+    setJiraLoading(false);
+    setBranchName(newBranchName);
+    addForm.setFieldsValue({
+      sheetTitle: newJiraId,
+    });
+  };
+
   const addFormProps: FormProps = {
     form: addForm,
     name: 'addForm',
@@ -149,7 +181,14 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       }
     },
     onFinish: async (values: AddTransifyForm) => {
-      const { transifyKey, transifyContent, transifyKeyType, pluralKeys, sync2GoogleSheet, sheetTitle} = values;
+      const {
+        transifyKey,
+        transifyContent,
+        transifyKeyType,
+        pluralKeys,
+        sync2GoogleSheet,
+        sheetTitle,
+      } = values;
       const transifyKeyMap: TransifyKeyMap = {
         [transifyKey]: transifyContent,
       };
@@ -169,7 +208,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
         },
       });
       if (res.success) {
-        addForm.resetFields();
+        // addForm.resetFields();
         onAddSuccess?.();
       }
       setAddLoading(false);
@@ -195,7 +234,9 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           </Form.Item>
           <Form.Item
             name="transifyKey"
-            rules={[{ required: true, message: 'Please input transify key' }]}
+            rules={[
+              { required: true, message: 'Please input transify key' },
+            ]}
           >
             <Input placeholder="New Transify key" />
           </Form.Item>
@@ -257,11 +298,11 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               return null;
             }}
           </Form.Item>
-          <Form.Item
-            name="sync2GoogleSheet"
-            valuePropName="checked"
-          >
-            <Checkbox>Sync to Goggle Sheet</Checkbox>
+          <Form.Item name="sync2GoogleSheet" valuePropName="checked" initialValue={true}>
+            <Checkbox>
+              Sync to Goggle Sheet
+              {branchName ? ` (Current branch: ${branchName})` : ''}
+            </Checkbox>
           </Form.Item>
           <Form.Item
             noStyle
@@ -271,7 +312,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           >
             {({ getFieldValue }) => {
               const sync2GoogleSheet = getFieldValue('sync2GoogleSheet');
-              console.log('sync2GoogleSheet:', sync2GoogleSheet);
+              const sheetTitle = getFieldValue('sheetTitle');
               if (!sync2GoogleSheet) {
                 return null;
               }
@@ -280,7 +321,13 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
                   name="sheetTitle"
                   rules={[{ required: true, message: 'Please input sheet ID' }]}
                 >
-                  <Input placeholder='Sheet id'></Input>
+                  <Search
+                    size="small"
+                    placeholder="input sheet id"
+                    enterButton={<SyncOutlined />}
+                    loading={jiraLoading}
+                    onSearch={getJiraId}
+                  />
                 </Form.Item>
               );
             }}

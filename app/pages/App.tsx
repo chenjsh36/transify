@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { MemoryRouter as Router, Switch } from 'react-router-dom';
-import { Button, Space } from 'antd';
+import { Button, Space, Alert } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { routes } from '../routes/config';
 import { RouteWithSubRoutes } from '../routes/RouteWithSubRoutes';
@@ -11,7 +11,7 @@ import useTransify from '../hooks/useTransify';
 import { listenMessage } from '../api';
 
 export const App = () => {
-  const { keyPrefix, transifyMap, updateTransifyMap, getTransifyLoading, getTransify } =
+  const { initError, keyPrefix, transifyMap, updateTransifyMap, getTransifyLoading, getTransify } =
     useTransify();
 
   useEffect(() => {
@@ -30,17 +30,17 @@ export const App = () => {
 
   return (
     <Router initialEntries={['/sidebar/search', '/sidebar/add']}>
-      <Space>
-        <Button
-          onClick={handleReloadWebview}
-          icon={<ReloadOutlined />}
-          style={{ marginBottom: '8px' }}
-        >
-          Reload
-        </Button>
-      </Space>
+      <Button
+        onClick={handleReloadWebview}
+        icon={<ReloadOutlined />}
+        style={{ marginBottom: '8px' }}
+      >
+        Reload
+      </Button>
+      {initError && <Alert message={initError} type="warning" style={{ marginBottom: '8px' }} showIcon />}
       <TransifyMapContext.Provider
         value={{
+          initError,
           keyPrefix,
           transifyMap,
           updateTransifyMap,

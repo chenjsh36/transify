@@ -2,7 +2,8 @@ import { TransifyMap } from '../transify/transifyProvider';
 export type MessageType =
   | 'MSG_SHOW_TRANSIFY_VIEW'
   | 'MSG_GET_TRANSIFY_DONE'
-  | 'MSG_ADD_TRANSIFY_DONE';
+  | 'MSG_ADD_TRANSIFY_DONE'
+  | 'MSG_GET_JIRA_ID_DONE';
 
 export interface Message {
   type: MessageType;
@@ -33,4 +34,14 @@ export interface AddTransifyDoneMessage extends Message {
     success: boolean;
     errorMessage?: string;
   };
+}
+
+export interface GetJiraIdDoneMessage extends Message {
+  type: 'MSG_GET_JIRA_ID_DONE';
+  payload: {
+    success: boolean;
+    errorMessage?: string
+    jiraId: string;
+    branchName: string;
+  }
 }

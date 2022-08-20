@@ -4,7 +4,8 @@ export type MessageType =
   | 'MSG_REQ_INIT_TRANSIFY'
   | 'MSG_REQ_ADD_TRANSIFY'
   | 'MSG_REQ_GET_TRANSIFY'
-  | 'MSG_REQ_RELOAD';
+  | 'MSG_REQ_RELOAD'
+  | 'MSG_REQ_GET_JIRA_ID';
 
 export interface Message {
   type: MessageType;
@@ -36,4 +37,8 @@ export interface ReqGetTransifyMessage extends Message {
 
 export interface ReqReloadMessage extends Message {
   type: 'MSG_REQ_RELOAD';
+}
+
+export interface ReqGetJiraId extends Message {
+  type: 'MSG_REQ_GET_JIRA_ID',
 }

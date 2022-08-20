@@ -15,7 +15,7 @@ const options = [
 
 export default function FilterList(props: FilterListProps) {
   const { filterList, loading, resource } = props;
-  const [listType, setListType] = useState<string>(options[1].value);
+  const [listType, setListType] = useState<string>(options[0].value);
   const [resourceObj, setResourceObj] = useState<{ type: string; resourceId: string }>({
     type: 'resource',
     resourceId: '',
