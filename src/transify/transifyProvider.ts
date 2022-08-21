@@ -52,11 +52,17 @@ export class TransifyProvider {
     this.transifyMap.resource[resource] = transifyKeyMap;
   }
 
+  public resetTransifyMap() {
+    this.transifyMap.resource = {};
+    this.transifyMap.collection = {};
+  }
+
   public async initTransify(forceUpdate?: boolean) {
     let success = true;
     let errorMessage = '';
     // 首次加载或强制更新时，重新读取配置和获取翻译
     if (!this.inited || forceUpdate) {
+      this.resetTransifyMap();
       this.keyPrefix = getKeyPrefixFromSetting();
       try {
         await this.getTranslatorConfig();
@@ -176,6 +182,9 @@ export class TransifyProvider {
       success = false;
       errorMessage = res?.errorMessage || `Req tsp transify keys failed.`;
     }
+
+    await Promise.all([...resources.map(r => this.getTransifyKeys({ resource: r }))]);
+
     return {
       success,
       errorMessage,
@@ -226,6 +235,7 @@ export class TransifyProvider {
       }
     } catch (e: any) {
       errorMessage = e?.message || `Get resource [${resource}] transify keys failed.`;
+      vscode.window.showErrorMessage(`Get transify keys failed: ${errorMessage}`);
     }
     return {
       success,

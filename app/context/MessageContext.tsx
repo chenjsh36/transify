@@ -17,4 +17,5 @@ export const TransifyMapContext = React.createContext<UseTransifyRes>({
   updateTransifyMap: () => {},
   getTransify: () => {},
   getTransifyLoading: false,
+  initError: '',
 });
