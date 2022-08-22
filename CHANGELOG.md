@@ -8,6 +8,17 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [0.1.1] - 2022-08-22
+### Added
+- Update README and ChangeLog
+- Support "hover" tips
+
+## [0.1.0] - 2022-08-20
+### Added
+
+- Support auto sync transify keys to google sheets.
+
+
 ## [0.0.2] - 2022-08-9
 
 ### Changed

@@ -57,6 +57,40 @@ export class TransifyProvider {
     this.transifyMap.collection = {};
   }
 
+  public searchByKey(key: string) {
+    let targetResourceType: string = 'resource';
+    let targetResourceId: string = '';
+    let targetTranslation: string = '';
+    let exist: boolean = false;
+    for (var resourceId in this.transifyMap.resource) {
+      const translation = this.transifyMap.resource[resourceId][key];
+      if (translation) {
+        exist = true;
+        targetResourceId = resourceId;
+        targetTranslation = translation;
+        break;
+      }
+    }
+    if (!exist) {
+      for (var resourceId in this.transifyMap.collection) {
+        const translation = this.transifyMap.resource[resourceId][key];
+        if (translation) {
+          exist = true;
+          targetResourceType = 'collection';
+          targetResourceId = resourceId;
+          targetTranslation = translation;
+          break;
+        }
+      }      
+    }
+    return {
+      exist,
+      targetResourceType,
+      targetResourceId,
+      targetTranslation,
+    };
+  }
+
   public async initTransify(forceUpdate?: boolean) {
     let success = true;
     let errorMessage = '';

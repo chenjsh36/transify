@@ -9,6 +9,7 @@ import { GoogleSheetProvider } from './drive/model/googleSheetProvider';
 import * as Commands from './constants/commands';
 import { TransifyProvider } from './transify/transifyProvider';
 import { execCommand, getJiraIdFromCurrentBranch } from './utils/command';
+import { TsHoverProvider } from './providers/HoverProvider';
 
 export function activate(context: vscode.ExtensionContext) {
   const credentialsManager = new CredentialsManager();
@@ -23,12 +24,17 @@ export function activate(context: vscode.ExtensionContext) {
     transifyProvider,
     googleSheetProvider
   );
+  const tsHoverProvider = new TsHoverProvider(transifyProvider);
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(TransifySider.viewType, siderBarProvider, {
       webviewOptions: { retainContextWhenHidden: true },
     })
   );
+  context.subscriptions.push(
+    vscode.languages.registerHoverProvider("*", tsHoverProvider)
+  );
+
   context.subscriptions.push(
     vscode.commands.registerCommand(Commands.SHOW_ADD_PANNEL, () => {
       const selectedText = getSelectedText();
