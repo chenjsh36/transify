@@ -73,7 +73,7 @@ export class TransifyProvider {
     }
     if (!exist) {
       for (var resourceId in this.transifyMap.collection) {
-        const translation = this.transifyMap.resource[resourceId][key];
+        const translation = this.transifyMap.collection[resourceId][key];
         if (translation) {
           exist = true;
           targetResourceType = 'collection';

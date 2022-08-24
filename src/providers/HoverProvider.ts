@@ -8,7 +8,6 @@ export class TsHoverProvider implements vscode.HoverProvider {
     document: vscode.TextDocument, position: vscode.Position, token: vscode.CancellationToken) {
       const { line, character } = position;
       const lineIns = document.lineAt(line);
-      console.log('line text:', lineIns.text, lineIns, position);
       if (lineIns.isEmptyOrWhitespace) {
         return null;
       }
@@ -24,7 +23,6 @@ export class TsHoverProvider implements vscode.HoverProvider {
         targetResourceType,
         targetTranslation,
       } = this.transifyProvider.searchByKey(transifyKey);
-      console.log('transifyKey search result:', transifyKey, exist, targetTranslation);
       if (!exist) {
         return null;
       }
