@@ -42,10 +42,7 @@ export class GoogleSheetProvider {
     }
   }
 
-  async addSheet(params: {
-    title: string;
-    spreadsheetId: string;
-  }) {
+  async addSheet(params: { title: string; spreadsheetId: string }) {
     const auth = await this.authenticator.authenticate();
     const service = sheet(auth);
     try {
@@ -57,15 +54,13 @@ export class GoogleSheetProvider {
               addSheet: {
                 properties: {
                   title: params.title,
-                }
-              }
-            }
-          ]
-        }
+                },
+              },
+            },
+          ],
+        },
       });
-    } catch(e) {
-
-    }
+    } catch (e) {}
   }
 
   /**
@@ -129,19 +124,14 @@ export class GoogleSheetProvider {
   }) {
     const auth = await this.authenticator.authenticate();
     const service: sheets_v4.Sheets = sheet(auth);
-    try {
-      const result = service.spreadsheets.values.append({
-        spreadsheetId,
-        range,
-        valueInputOption,
-        requestBody: {
-          values,
-        },
-      });
-      return result;
-    } catch (e) {
-      throw e;
-    }
+    return service.spreadsheets.values.append({
+      spreadsheetId,
+      range,
+      valueInputOption,
+      requestBody: {
+        values,
+      },
+    });
   }
 
   async appendTransifyKeys({
@@ -166,11 +156,11 @@ export class GoogleSheetProvider {
         spreadsheetId,
       });
       targetSheets = spreadsheet?.data?.sheets ?? [];
-    } catch(e: any) {
+    } catch (e: any) {
       window.showErrorMessage(`Get spread sheet [${spreadsheetId}] failed: ${e.message}`);
       throw e;
     }
-    
+
     // 2. Add sheet and init sheet
     let ifSheetExist = targetSheets.some(item => item.properties?.title === sheetTitle);
     if (!ifSheetExist) {
@@ -184,14 +174,19 @@ export class GoogleSheetProvider {
                   properties: {
                     title: sheetTitle,
                     index: 0,
-                  }
-                }
-              }
-            ]
-          }
+                  },
+                },
+              },
+            ],
+          },
         });
+        window.showInformationMessage(
+          `Add sheet [${sheetTitle}] to spread sheet [${spreadsheetId}] success`
+        );
       } catch (e: any) {
-        window.showErrorMessage(`Add sheet [${sheetTitle}] to spread sheet [${spreadsheetId}] failed: ${e.message}`);
+        window.showErrorMessage(
+          `Add sheet [${sheetTitle}] to spread sheet [${spreadsheetId}] failed: ${e.message}`
+        );
         throw e;
       }
     }
@@ -199,19 +194,35 @@ export class GoogleSheetProvider {
     // 3. append values
     const range = `${sheetTitle}!A1:E1`;
     const resourceUrl = `https://transify.sea.com/resources/${resource}`;
-    const values: any[][] = ifSheetExist ? [] : [['key', 'resource', 'content', 'devs', 'update time']];
-    const date = (new Date()).toString();
+    const values: any[][] = ifSheetExist
+      ? []
+      : [['key', 'resource', 'content', 'devs', 'update time']];
+    const date = new Date().toLocaleString();
     const username = os.userInfo().username;
-    Object.keys(transifyKeyMap).forEach((key) => {
+    Object.keys(transifyKeyMap).forEach(key => {
       const content = transifyKeyMap[key];
       values.push([key, resourceUrl, content, username, date]);
     });
-    this.append({
-      spreadsheetId,
-      range,
-      valueInputOption: 'RAW',
-      values,
-    });
+    try {
+      await this.append({
+        spreadsheetId,
+        range,
+        valueInputOption: 'RAW',
+        values,
+      });
+      window.showInformationMessage(
+        `Sync transify keys [${Object.keys(transifyKeyMap).join(
+          ', '
+        )}] to spread sheet [${spreadsheetId}] title [${sheetTitle}] success`
+      );
+    } catch (e: any) {
+      window.showErrorMessage(
+        `Sync transify keys [${Object.keys(transifyKeyMap).join(
+          ', '
+        )}] to spread sheet [${spreadsheetId}] title [${sheetTitle}] failed: ${e.message}`
+      );
+      throw e;
+    }
   }
 }
 

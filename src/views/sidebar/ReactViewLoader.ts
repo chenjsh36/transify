@@ -64,9 +64,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
       resource,
     });
 
-    if (sync2GoogleSheet) {
+    if (sync2GoogleSheet && res.success) {
       const spreadsheetId = this.driveExtensionSettings.getGoogleSpreadSheetId();
-      this.googleSheetProvider.appendTransifyKeys({
+      await this.googleSheetProvider.appendTransifyKeys({
         spreadsheetId,
         sheetTitle,
         resource,
