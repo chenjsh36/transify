@@ -30,30 +30,32 @@ export const App = () => {
 
   return (
     <Router initialEntries={['/sidebar/search', '/sidebar/add']}>
-      <Button
-        onClick={handleReloadWebview}
-        icon={<ReloadOutlined />}
-        style={{ marginBottom: '8px' }}
-      >
-        Reload
-      </Button>
-      {initError && <Alert message={initError} type="warning" style={{ marginBottom: '8px' }} showIcon />}
-      <TransifyMapContext.Provider
-        value={{
-          initError,
-          keyPrefix,
-          transifyMap,
-          updateTransifyMap,
-          getTransifyLoading,
-          getTransify,
-        }}
-      >
-        <Switch>
-          {routes.map((route, i) => (
-            <RouteWithSubRoutes key={i} {...route} />
-          ))}
-        </Switch>
-      </TransifyMapContext.Provider>
+      <div id="transify-layout">
+        <Button
+          onClick={handleReloadWebview}
+          icon={<ReloadOutlined />}
+          style={{ marginBottom: '8px', width: '120px' }}
+        >
+          Reload
+        </Button>
+        {initError && <Alert message={initError} type="warning" style={{ marginBottom: '8px' }} showIcon />}
+        <TransifyMapContext.Provider
+          value={{
+            initError,
+            keyPrefix,
+            transifyMap,
+            updateTransifyMap,
+            getTransifyLoading,
+            getTransify,
+          }}
+        >
+          <Switch>
+            {routes.map((route, i) => (
+              <RouteWithSubRoutes key={i} {...route} />
+            ))}
+          </Switch>
+        </TransifyMapContext.Provider>
+      </div>
     </Router>
   );
 };

@@ -6,3 +6,21 @@
   display: inline-block;
   margin-right: 1rem;
 }
+
+#root {
+  position: relative;
+  height: 100%;
+}
+
+#transify-layout {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+#transify-layout > div {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
