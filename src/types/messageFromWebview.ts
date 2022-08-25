@@ -5,7 +5,8 @@ export type MessageType =
   | 'MSG_REQ_ADD_TRANSIFY'
   | 'MSG_REQ_GET_TRANSIFY'
   | 'MSG_REQ_RELOAD'
-  | 'MSG_REQ_GET_JIRA_ID';
+  | 'MSG_REQ_GET_JIRA_ID'
+  | 'MSG_REQ_GET_SETTING_CONFIG';
 
 export interface Message {
   type: MessageType;
@@ -39,6 +40,10 @@ export interface ReqReloadMessage extends Message {
   type: 'MSG_REQ_RELOAD';
 }
 
-export interface ReqGetJiraId extends Message {
+export interface ReqGetJiraIdMessage extends Message {
   type: 'MSG_REQ_GET_JIRA_ID',
+}
+
+export interface ReqGetSettingConfigMessage extends Message {
+  type: 'MSG_REQ_GET_SETTING_CONFIG';
 }

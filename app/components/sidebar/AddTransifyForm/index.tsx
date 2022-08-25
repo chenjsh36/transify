@@ -3,13 +3,15 @@ import { Input, Select, Form, FormProps, Button, Space, Radio, Checkbox } from '
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
 import { MinusCircleOutlined } from '@ant-design/icons';
 
-import { ReqAddTransifyMessage, ReqGetJiraId } from '../../../../src/types/messageFromWebview';
+import { ReqAddTransifyMessage, ReqGetJiraIdMessage } from '../../../../src/types/messageFromWebview';
 import { TransifyKeyMap } from '../../../../src/apis/transify';
 import { postMessage } from '../../../api';
 import {
   GetJiraIdDoneMessage,
   ShowTransifyViewMessage,
 } from '../../../../src/types/messageFromExt';
+import Sync2GoogleSheet from '../Sync2GoogleSheet';
+import { useSettingConfig } from '../../../hooks/useSettingConfig';
 
 const { TextArea, Search } = Input;
 
@@ -50,6 +52,8 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
 
   const [jiraLoading, setJiraLoading] = useState<boolean>(false);
   const [branchName, setBranchName] = useState<string>('');
+
+  const { settingConfig } = useSettingConfig({});
 
   useEffect(() => {
     const [newType, newResourceId] = (resource ?? '').split('-');
@@ -144,7 +148,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     let newJiraId = '';
     let newBranchName = '';
     try {
-      const res = await postMessage<ReqGetJiraId>({
+      const res = await postMessage<ReqGetJiraIdMessage>({
         type: 'MSG_REQ_GET_JIRA_ID',
       });
       if (res.success) {
@@ -299,10 +303,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
             }}
           </Form.Item>
           <Form.Item name="sync2GoogleSheet" valuePropName="checked" initialValue={true}>
-            <Checkbox>
-              Sync to Goggle Sheet
-              {branchName ? ` (Current branch: ${branchName})` : ''}
-            </Checkbox>
+            <Sync2GoogleSheet branchName={branchName} spreadsheetId={settingConfig.spreadsheetId}/>
           </Form.Item>
           <Form.Item
             noStyle

@@ -3,7 +3,8 @@ export type MessageType =
   | 'MSG_SHOW_TRANSIFY_VIEW'
   | 'MSG_GET_TRANSIFY_DONE'
   | 'MSG_ADD_TRANSIFY_DONE'
-  | 'MSG_GET_JIRA_ID_DONE';
+  | 'MSG_GET_JIRA_ID_DONE'
+  | 'MSG_GET_SETTING_CONFIG_DONE';
 
 export interface Message {
   type: MessageType;
@@ -43,5 +44,16 @@ export interface GetJiraIdDoneMessage extends Message {
     errorMessage?: string
     jiraId: string;
     branchName: string;
+  }
+}
+
+export interface GetSettingConfigDoneMessage extends Message {
+  type: 'MSG_GET_SETTING_CONFIG_DONE';
+  payload: {
+    success: boolean;
+    errorMessage?: string
+    token?: string;
+    keyPrefix?: string;
+    spreadsheetId?: string;
   }
 }

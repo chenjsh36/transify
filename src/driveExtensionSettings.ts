@@ -6,6 +6,12 @@ const TRANSIFY_KEY_PREFIX = 'keyPrefix';
 const GOOGLE_SPREAD_SHEET_ID = 'spreadsheetId';
 const MISSING_CREDENTIALS = 'alertMissingCredentials';
 
+export interface SettingConfigProps {
+  token?: string;
+  keyPrefix?: string;
+  spreadsheetId?: string;
+}
+
 export class DriveExtensionSettings {
   isAlertMissingCredentials(): boolean | undefined {
     return settingsGroup().get<boolean>(MISSING_CREDENTIALS, true);
@@ -25,6 +31,14 @@ export class DriveExtensionSettings {
 
   getGoogleSpreadSheetId(): string {
     return settingsGroup().get<string>(GOOGLE_SPREAD_SHEET_ID, "");
+  }
+
+  getSettingConfig(): SettingConfigProps {
+    return {
+      token: this.getTransifyToken(),
+      keyPrefix: this.getKeyPrefix(),
+      spreadsheetId: this.getGoogleSpreadSheetId(),
+    };
   }
 }
 

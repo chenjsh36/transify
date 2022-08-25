@@ -4,12 +4,14 @@ import * as MsgFromWebview from '../../constants/messageFromWebview';
 import {
   AddTransifyDoneMessage,
   GetJiraIdDoneMessage,
+  GetSettingConfigDoneMessage,
   GetTransifyDoneMessage,
   ShowTransifyViewMessage,
 } from '../../types/messageFromExt';
 import {
   ReqAddTransifyMessage,
-  ReqGetJiraId,
+  ReqGetJiraIdMessage,
+  ReqGetSettingConfigMessage,
   ReqGetTransifyMessage,
   ReqInitTransify,
 } from '../../types/messageFromWebview';
@@ -27,7 +29,11 @@ export class TransifySider implements vscode.WebviewViewProvider {
   private _view?: vscode.WebviewView;
   private driveExtensionSettings = new DriveExtensionSettings();
 
-  constructor(private readonly extensionUri: vscode.Uri, public transifyProvider: TransifyProvider, public googleSheetProvider: GoogleSheetProvider) {
+  constructor(
+    private readonly extensionUri: vscode.Uri,
+    public transifyProvider: TransifyProvider,
+    public googleSheetProvider: GoogleSheetProvider
+  ) {
     this._extensionUri = extensionUri;
   }
 
@@ -85,7 +91,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
   /**
    * Get transify keys from resources or coleections
    * @param data resources or collections
-   * @returns 
+   * @returns
    */
   public async msgReqGetTransify(data: ReqGetTransifyMessage) {
     const { resources, collections } = data.payload;
@@ -141,9 +147,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
     this?._view?.webview?.postMessage(message);
   }
 
-  public async msgReqGetJiraId(data: ReqGetJiraId) {
+  public async msgReqGetJiraId(data: ReqGetJiraIdMessage) {
     const { reqId } = data;
-    const {jiraId, branchName} = await getJiraIdFromCurrentBranch();
+    const { jiraId, branchName } = await getJiraIdFromCurrentBranch();
     const message: GetJiraIdDoneMessage = {
       reqId,
       type: 'MSG_GET_JIRA_ID_DONE',
@@ -152,6 +158,21 @@ export class TransifySider implements vscode.WebviewViewProvider {
         errorMessage: '',
         jiraId,
         branchName,
+      },
+    };
+    this?._view?.webview?.postMessage(message);
+  }
+
+  public async msgReqGetSettingConfig(data: ReqGetSettingConfigMessage) {
+    const { reqId } = data;
+    const settingConfig = await this.driveExtensionSettings.getSettingConfig(); // TODO xxx
+    const message: GetSettingConfigDoneMessage = {
+      reqId,
+      type: 'MSG_GET_SETTING_CONFIG_DONE',
+      payload: {
+        success: true,
+        errorMessage: '',
+        ...settingConfig,
       },
     };
     this?._view?.webview?.postMessage(message);
@@ -194,6 +215,10 @@ export class TransifySider implements vscode.WebviewViewProvider {
           break;
         case MsgFromWebview.MSG_REQ_GET_JIRA_ID:
           this.msgReqGetJiraId(data);
+          break;
+        case MsgFromWebview.MSG_REQ_GET_SETTING_CONFIG:
+          this.msgReqGetSettingConfig(data);
+          break;
         // case 'colorSelected': {
         //   vscode.window.activeTextEditor?.insertSnippet(new vscode.SnippetString(`#${data.value}`));
         //   break;
