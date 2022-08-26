@@ -8,6 +8,12 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [0.1.2] - 2022-08-26
+### Added
+- Automatic identification of sub-applications, support for application switching
+- Use virtual list for transify key list
+- Info user when successfully sync to Google Sheet
+
 ## [0.1.1] - 2022-08-22
 ### Added
 - Update README and ChangeLog

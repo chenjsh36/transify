@@ -1,5 +1,7 @@
 # Shopee Translation Tool for Visual Studio Code
 
+More detail please refer to [Document](https://confluence.shopee.io/display/SellerCenter/Transify+VSCode+Extension)
+
 Transify is a translation tool. It allows developers to quickly query, create, organize translation directly in VSCode.
 
 ![](https://img.sp.mms.shopee.sg/sg-11134299-22080-wdqob67r1jgv67)
