@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useDebounceFn } from 'ahooks';
 import { Form } from 'antd';
-import { TransifyMap } from '../../src/transify/transifyProvider';
+import { TransifyMap, TranslatorConfigMap } from '../../src/transify/transifyProvider';
 import { ReqGetTransifyMessage } from '../../src/types/messageFromWebview';
 
 export interface UseSearchTransifyProps {
   transifyMap: TransifyMap;
+  currentTranslatorConfigPath: string;
   getTransify: (params: { resources: string[]; collections: string[] }) => void;
+  translatorConfigMap: TranslatorConfigMap;
 }
 
 export interface Option {
@@ -17,9 +19,10 @@ export interface Option {
 export interface SearchForm {
   resource: string;
   transifyKey: string;
+  currentTranslatorConfigPath: string;
 }
 
-export default function useSearchTransify({ transifyMap, getTransify }: UseSearchTransifyProps) {
+export default function useSearchTransify({ transifyMap, getTransify, currentTranslatorConfigPath, translatorConfigMap }: UseSearchTransifyProps) {
   const [options, setOptions] = useState<Option[]>([]);
   const [form] = Form.useForm<SearchForm>();
   const [filterList, setFilterList] = useState<{ key: string; content: string }[]>([]);
@@ -72,11 +75,21 @@ export default function useSearchTransify({ transifyMap, getTransify }: UseSearc
     setOptions(newOptions);
   }, [transifyMap]);
 
+
   useEffect(() => {
     const curSelectedResource = form.getFieldValue('resource');
     // 当前选择的 resource 是否合法
     const curSelectedResourceValid =
       options.findIndex(item => item.value === curSelectedResource) >= 0;
+
+    // 没有 resource 和 collection, 清空 filter list
+    if (!options.length) {
+      setFilterList([]);
+      form.setFieldsValue({
+        resource: ''
+      });
+      return;
+    }
 
     // 当前没有选择或者当前选择的为非法 resource, 初始化 resource
     if ((!curSelectedResource || !curSelectedResourceValid) && options.length) {
@@ -93,6 +106,8 @@ export default function useSearchTransify({ transifyMap, getTransify }: UseSearc
       debouceUpdateFilterList();
     }
   }, [options, form, debouceUpdateFilterList, getTransify]);
+
+
 
   return {
     debouceUpdateFilterList,

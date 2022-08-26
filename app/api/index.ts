@@ -8,7 +8,7 @@ type PostMessageResponse = {
 
 // req 唯一 id
 let reqId = 1;
-const timeout = 15 * 1000;
+const timeout = 30 * 1000;
 
 const reqPromiseMap: {
   [reqId: string]: (response: PostMessageResponse) => void;

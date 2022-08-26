@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 import * as vscode from 'vscode';
 import {
   reqGetTransifyKeys,
@@ -6,10 +7,7 @@ import {
   TransifyKeyMap,
   defaultResource,
 } from '../apis/transify';
-import {
-  reqGetCollectionsAndResouces,
-  ReqGetCollectionsAndResoucesResponse,
-} from '../apis/tsp';
+import { reqGetCollectionsAndResouces, ReqGetCollectionsAndResoucesResponse } from '../apis/tsp';
 import * as utils from '../utils';
 import { getKeyPrefixFromSetting } from '../utils/configuration';
 
@@ -29,13 +27,21 @@ export interface TranslatorConfig {
   lazyCollections: string[];
 }
 
+export interface TranslatorConfigMap {
+  [path: string]: TranslatorConfig;
+}
+
 export class TransifyProvider {
   public inited?: boolean;
   public transifyMap: TransifyMap = {
     resource: {},
     collection: {},
   };
-  public translatorConfig: TranslatorConfig = {
+
+  public translatorConfigMap: TranslatorConfigMap = {};
+
+  public currentTranslatorConfigPath: string = '';
+  public currentTranslatorConfig: TranslatorConfig = {
     resources: [],
     collections: [],
     lazyResources: [],
@@ -81,7 +87,7 @@ export class TransifyProvider {
           targetTranslation = translation;
           break;
         }
-      }      
+      }
     }
     return {
       exist,
@@ -102,11 +108,13 @@ export class TransifyProvider {
         await this.getTranslatorConfig();
       } catch (e: any) {
         success = false;
-        errorMessage = e?.message || `'module.json' does not exist in current project, please config and reload.`;
+        errorMessage =
+          e?.message ||
+          `'module.json' does not exist or invalid, please config and reload.`;
       }
       if (success) {
         const res = await this.getCollectionsAndResources({
-          translatorConfig: this.translatorConfig,
+          translatorConfig: this.currentTranslatorConfig,
         });
         success = res.success;
         errorMessage = res.errorMessage;
@@ -121,37 +129,267 @@ export class TransifyProvider {
     };
   }
 
-  public async getTranslatorConfig() {
-    const values = await vscode.workspace.findFiles('module.json', '/node_modules/', 1);
-    if (values.length) {
-      return new Promise<void>((resolve, reject) => {
-        fs.readFile(values[0].path, 'utf-8', (err: any, data: string) => {
-          if (err) {
-            console.error(err);
-            reject();
+  public async updateCurrentTranslatorConfig(currentTranslatorConfigPath: string) {
+    
+    this.resetTransifyMap();
+    this.currentTranslatorConfigPath = currentTranslatorConfigPath;
+    this.currentTranslatorConfig = this.translatorConfigMap[currentTranslatorConfigPath];
+
+    const res = await this.getCollectionsAndResources({
+      translatorConfig: this.currentTranslatorConfig,
+    });
+    const success = res.success;
+    const errorMessage = res.errorMessage;
+    return {
+      success,
+      errorMessage,
+    };
+  }
+
+  public async getValidTranslatorConfigs(): Promise<
+    {
+      success: boolean;
+      path?: string;
+      translatorConfig?: TranslatorConfig;
+      underDevelopment?: boolean;
+    }[]
+  > {
+    let moduleJsonUris: vscode.Uri[] = [];
+    try {
+      moduleJsonUris = await vscode.workspace.findFiles(
+        '**/module.json',
+        '**/{node_modules,host}/**',
+        100
+      );  
+    } catch (e) {
+
+    }
+
+    let appConfigUris: vscode.Uri[] = [];
+    try {
+      appConfigUris =await vscode.workspace.findFiles(
+        '**/localization/tsp/config.js',
+        '**/{node_modules,host}/**',
+        10
+      );
+      // appConfigUris =await vscode.workspace.findFiles(
+      //   '**/package.json',
+      //   '**/{node_modules,host}/**',
+      //   4
+      // );
+    } catch(e) {
+
+    }
+
+    const validateModuleJsonPromises = moduleJsonUris.map(uri =>
+      this.getTranslatorConfigFromJson(uri)
+    );
+    const validateModuleJsPromises = appConfigUris.map(uri => this.getTranslatorConfigFromJs(uri));
+    const validateResults = await Promise.all([
+      ...validateModuleJsonPromises,
+      ...validateModuleJsPromises,
+    ]);
+    const validResult = validateResults.filter(result => !!result.success);
+    if (!validResult.length) {
+      return validResult;
+    }
+
+    try {
+      const sellerCenterRootUri = await vscode.workspace.findFiles(
+        'development/development.environment.json',
+        '**/{node_modules,host}/**',
+        1
+      );
+      if (sellerCenterRootUri.length) {
+        const developmentModules: string[] = await this.getDevelopmentModules(sellerCenterRootUri[0]);
+        validResult.forEach(result => {
+          const {path} = result;
+          const underDevelopment = developmentModules.some(moduleName => {
+            return path?.includes(`/${moduleName}/`);
+          });
+          result.underDevelopment = underDevelopment;
+        });
+      }
+    } catch(e) {
+      console.log(e);
+    }
+    return validResult.sort((a, b) => {
+      if (a.underDevelopment) {
+        return -1;
+      }
+      if (b.underDevelopment) {
+        return 1;
+      }
+      return -1;
+    });
+  }
+
+  public getDevelopmentModules(uri: vscode.Uri): Promise<string[]> {
+    return new Promise((resolve) => {
+      fs.readFile(uri.path, 'utf-8', (err: any, data: string) => {
+        if (err) {
+          console.error(err);
+          resolve([]);
+          return;
+        }
+        try {
+          const { developmentModules = [] } = JSON.parse(data);
+      
+          resolve(developmentModules);
+        } catch (e) {
+          console.error(e);
+          resolve([]);
+        }
+      });
+    });
+  }
+
+  public getTranslatorConfigFromJson(
+    uri: vscode.Uri
+  ): Promise<{ success: boolean; path?: string; translatorConfig?: TranslatorConfig, underDevelopment?: boolean }> {
+    return new Promise((resolve) => {
+      fs.readFile(uri.path, 'utf-8', (err: any, data: string) => {
+        const errorRes = {
+          success: false,
+        };
+        if (err) {
+          resolve(errorRes);
+          return;
+        }
+        try {
+          const moduleJson = JSON.parse(data);
+          if (!moduleJson?.translator) {
+            resolve(errorRes);
             return;
           }
-          let translator = {
-            resources: [],
-            collections: [],
-            lazyResources: [],
-            lazyCollections: [],
-          };
-          try {
-            const moduleJson = JSON.parse(data);
-            this.translatorConfig = {
-              ...translator,
-              ...(moduleJson?.translator ?? {}),
-            };
-            resolve();
-          } catch (e) {
-            console.error(e);
-            reject();
-          }
-        });
+          const {
+            resources = [],
+            collections = [],
+            lazyResources = [],
+            lazyCollections = [],
+          } = moduleJson?.translator;
+          const workspacePath = vscode.workspace.workspaceFolders;
+          console.log(workspacePath);
+          const relativePath = workspacePath?.length ? path.relative(workspacePath[0].uri.path, uri.path) : uri.path;
+          resolve({
+            success: true,
+            path: relativePath,
+            translatorConfig: {
+              resources,
+              collections,
+              lazyCollections,
+              lazyResources,
+            },
+          });
+        } catch (e) {
+          console.error(e);
+          resolve(errorRes);
+        }
       });
+    });
+  }
+
+  public getTranslatorConfigFromJs(
+    uri: vscode.Uri
+  ): Promise<{ success: boolean; path?: string; translatorConfig?: TranslatorConfig; underDevelopment?: boolean }> {
+    return new Promise((resolve, reject) => {
+      const errorRes = {
+        success: false,
+      };
+      fs.readFile(uri.path, 'utf-8', (err: any, data: string) => {
+        const errorRes = {
+          success: false,
+        };
+        if (err) {
+          resolve(errorRes);
+          return;
+        }
+        try {
+          const resourcesReg = /resources: \[([\s\S]*?)\]/ig;
+          const collectionsReg = /collections: \[([\s\S]*?)\]/ig;
+          const resourcesResult = resourcesReg.exec(data);
+          const collectionsResult = collectionsReg.exec(data);
+
+          if (!resourcesResult && !collectionsResult) {
+            resolve(errorRes);
+            return;
+          }
+
+          // const moduleJs = JSON.parse(match[0]);
+          const resourcesArr = resourcesResult?.[1].replace(/[\s]+/ig, '')?.split(',').filter(s => !!s) ?? [];
+          const collectionsArr = collectionsResult?.[1].replace(/[\s]+/ig, '')?.split(',').filter(s => !!s) ?? [];
+          resolve({
+            success: true,
+            path: uri.path,
+            translatorConfig: {
+              resources: resourcesArr,
+              collections: collectionsArr,
+              lazyCollections: [],
+              lazyResources: [],
+            },
+          });
+        } catch (e) {
+          console.error(e);
+          resolve(errorRes);
+        }
+      });
+    });
+      // try {
+      //   const config = require(uri.path);
+      //   if (!config?.resources) {
+      //     resolve(errorRes);
+      //     return;
+      //   }
+      //   const {
+      //     resources = [],
+      //     collections = [],
+      //     lazyResources = [],
+      //     lazyCollections = [],
+      //   } = config;
+      //   resolve({
+      //     success: true,
+      //     path: uri.path,
+      //     translatorConfig: {
+      //       resources,
+      //       collections,
+      //       lazyCollections,
+      //       lazyResources,
+      //     },
+      //   });
+      // } catch (e) {
+      //   console.error(e);
+      //   resolve(errorRes);
+      // }
+    // });
+  }
+
+  public async getTranslatorConfig() {
+    try {
+      const validTranslatorConfigs = await this.getValidTranslatorConfigs();
+      const translatorConfigMap: TranslatorConfigMap = {};
+      if (validTranslatorConfigs.length) {
+        validTranslatorConfigs.forEach(config => {
+          translatorConfigMap[config.path as string] = config.translatorConfig as TranslatorConfig;
+        });
+        const { path, translatorConfig } = validTranslatorConfigs[0];
+        this.currentTranslatorConfigPath = path as string;
+        this.currentTranslatorConfig = translatorConfig as TranslatorConfig;
+        this.translatorConfigMap = translatorConfigMap;
+        return Promise.resolve();
+      }
+      this.currentTranslatorConfig = {
+        resources: [],
+        collections: [],
+        lazyCollections: [],
+        lazyResources: [],
+      };
+      this.currentTranslatorConfigPath = '';
+      this.translatorConfigMap = translatorConfigMap;
+      return Promise.reject();
+    } catch (e) {
+      console.error(e);
+      return Promise.reject();
     }
-    return await Promise.reject();
   }
 
   public async getCollectionsAndResources({

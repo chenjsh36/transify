@@ -19,7 +19,8 @@
   flex-direction: column;
 }
 
-#transify-layout > div {
+/* Route 顶级元素 flex 设置为 1，后面不允许再添加其他元素 */
+#transify-layout > div:last-child {
   position: relative;
   display: flex;
   flex: 1;

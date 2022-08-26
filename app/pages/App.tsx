@@ -11,7 +11,7 @@ import useTransify from '../hooks/useTransify';
 import { listenMessage } from '../api';
 
 export const App = () => {
-  const { initError, keyPrefix, transifyMap, updateTransifyMap, getTransifyLoading, getTransify } =
+  const { initError, keyPrefix, transifyMap, currentTranslatorConfigPath, translatorConfigMap, updateTransifyMap, getTransifyLoading, getTransify, updateTranslatorConfig } =
     useTransify();
 
   useEffect(() => {
@@ -41,12 +41,15 @@ export const App = () => {
         {initError && <Alert message={initError} type="warning" style={{ marginBottom: '8px' }} showIcon />}
         <TransifyMapContext.Provider
           value={{
+            currentTranslatorConfigPath,
+            translatorConfigMap,
             initError,
             keyPrefix,
             transifyMap,
             updateTransifyMap,
             getTransifyLoading,
             getTransify,
+            updateTranslatorConfig,
           }}
         >
           <Switch>

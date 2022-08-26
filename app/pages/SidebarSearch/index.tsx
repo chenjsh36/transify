@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Input, Select, Form, FormProps } from 'antd';
 import { TransifyMapContext } from '../../context/MessageContext';
 import FilterList, { FilterListProps } from '../../components/sidebar/FilterList';
@@ -15,14 +15,66 @@ export interface AddTransifyForm {
   }[];
 }
 
+export interface Option {
+  label: string;
+  value: string;
+}
+
 export default function SidebarSearch() {
-  const { keyPrefix, transifyMap, getTransifyLoading, getTransify } =
-    useContext(TransifyMapContext);
+  const {
+    keyPrefix,
+    transifyMap,
+    getTransifyLoading,
+    currentTranslatorConfigPath,
+    translatorConfigMap,
+    getTransify,
+    updateTranslatorConfig,
+  } = useContext(TransifyMapContext);
+
+  // Project Select logic
+  const [projectOptions, setProjectOptions] = useState<Option[]>([]);
+  const [currentProject, setCurrentProject] = useState<string>('');
+  const [projectSelectForm] = Form.useForm();
+
+  useEffect(() => {
+    const relativePaths = Object.keys(translatorConfigMap);
+    const newProjectOptions: Option[] = relativePaths.map(item => {
+      const projectNameArr = item?.split('/') ?? [];
+      const projectName = projectNameArr.length >= 2 ? projectNameArr?.slice(-2)?.[0] : item;
+      return {
+        value: item,
+        label: projectName
+      };
+    });
+    setProjectOptions(newProjectOptions);
+  }, [translatorConfigMap]);
+
+  useEffect(() => {
+    projectSelectForm.setFieldsValue({
+      currentTranslatorConfigPath
+    });
+  }, [currentTranslatorConfigPath, projectSelectForm]);
+
+  const projectSelectFormProps: FormProps = {
+    form: projectSelectForm,
+    name: 'projectSelectForm',
+    layout: 'vertical',
+    autoComplete: 'off',
+    initialValues: { transifyKey: keyPrefix },
+    onValuesChange: values => {
+      const changedKeys = Object.keys(values);
+      const hasChangedProject = changedKeys.includes('currentTranslatorConfigPath');
+      updateTranslatorConfig(values.currentTranslatorConfigPath);
+    }
+  };
+
 
   // Search logic
   const { debouceUpdateFilterList, form, filterList, options } = useSearchTransify({
     transifyMap,
     getTransify,
+    currentTranslatorConfigPath,
+    translatorConfigMap,
   });
 
   useEffect(() => {
@@ -75,6 +127,23 @@ export default function SidebarSearch() {
 
   return (
     <div className="sidebar-search">
+      {
+        projectOptions.length >= 2 && (
+          <Form {...projectSelectFormProps}>
+            <Form.Item name="currentTranslatorConfigPath">
+              <Select placeholder="Select project">
+                {projectOptions.map(item => {
+                  return (
+                    <Select.Option value={item.value} key={item.value}>
+                      {item.label}
+                    </Select.Option>
+                  );
+                })}
+              </Select>
+            </Form.Item>
+          </Form>
+        )
+      }
       <Form {...searchFormProps}>
         <Form.Item name="resource" rules={[{ required: true, message: 'Please config resources' }]}>
           <Select placeholder="Select resource">

@@ -1,10 +1,11 @@
-import { TransifyMap } from '../transify/transifyProvider';
+import { TransifyMap, TranslatorConfigMap } from '../transify/transifyProvider';
 export type MessageType =
   | 'MSG_SHOW_TRANSIFY_VIEW'
   | 'MSG_GET_TRANSIFY_DONE'
   | 'MSG_ADD_TRANSIFY_DONE'
   | 'MSG_GET_JIRA_ID_DONE'
-  | 'MSG_GET_SETTING_CONFIG_DONE';
+  | 'MSG_GET_SETTING_CONFIG_DONE'
+  | 'MSG_UPDATE_TRANSLATOR_CONFIG_DONE';
 
 export interface Message {
   type: MessageType;
@@ -26,6 +27,8 @@ export interface GetTransifyDoneMessage extends Message {
     errorMessage?: string;
     transifyMap?: TransifyMap;
     keyPrefix?: string;
+    currentTranslatorConfigPath?: string;
+    translatorConfigMap?: TranslatorConfigMap
   };
 }
 
@@ -55,5 +58,16 @@ export interface GetSettingConfigDoneMessage extends Message {
     token?: string;
     keyPrefix?: string;
     spreadsheetId?: string;
+  }
+}
+
+export interface UpdateTranslatorConfigDoneMessage extends Message {
+  type: 'MSG_UPDATE_TRANSLATOR_CONFIG_DONE';
+  payload: {
+    success: boolean;
+    errorMessage?: string
+    transifyMap?: TransifyMap;
+    keyPrefix?: string;
+    currentTranslatorConfigPath?: string;
   }
 }

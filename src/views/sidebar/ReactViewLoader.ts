@@ -7,6 +7,7 @@ import {
   GetSettingConfigDoneMessage,
   GetTransifyDoneMessage,
   ShowTransifyViewMessage,
+  UpdateTranslatorConfigDoneMessage,
 } from '../../types/messageFromExt';
 import {
   ReqAddTransifyMessage,
@@ -14,6 +15,7 @@ import {
   ReqGetSettingConfigMessage,
   ReqGetTransifyMessage,
   ReqInitTransify,
+  ReqUpdateTranslatorConfigMessage,
 } from '../../types/messageFromWebview';
 import { TransifyProvider } from '../../transify/transifyProvider';
 import { GoogleSheetProvider } from '../../drive/model/googleSheetProvider';
@@ -142,6 +144,8 @@ export class TransifySider implements vscode.WebviewViewProvider {
         errorMessage,
         transifyMap: this.transifyProvider.transifyMap,
         keyPrefix: this.transifyProvider.keyPrefix,
+        currentTranslatorConfigPath: this.transifyProvider.currentTranslatorConfigPath,
+        translatorConfigMap: this.transifyProvider.translatorConfigMap,
       },
     };
     this?._view?.webview?.postMessage(message);
@@ -165,7 +169,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
 
   public async msgReqGetSettingConfig(data: ReqGetSettingConfigMessage) {
     const { reqId } = data;
-    const settingConfig = await this.driveExtensionSettings.getSettingConfig(); // TODO xxx
+    const settingConfig = await this.driveExtensionSettings.getSettingConfig();
     const message: GetSettingConfigDoneMessage = {
       reqId,
       type: 'MSG_GET_SETTING_CONFIG_DONE',
@@ -173,6 +177,22 @@ export class TransifySider implements vscode.WebviewViewProvider {
         success: true,
         errorMessage: '',
         ...settingConfig,
+      },
+    };
+    this?._view?.webview?.postMessage(message);
+  }
+
+  public async msgReqUpdateTranslatorConfig(data: ReqUpdateTranslatorConfigMessage) {
+    const { reqId, payload } = data;
+    const {success, errorMessage} = await this.transifyProvider.updateCurrentTranslatorConfig(payload.currentTranslatorConfigPath);
+    const message: UpdateTranslatorConfigDoneMessage = {
+      reqId,
+      type: 'MSG_UPDATE_TRANSLATOR_CONFIG_DONE',
+      payload: {
+        success,
+        errorMessage,
+        transifyMap: this.transifyProvider.transifyMap,
+        currentTranslatorConfigPath: this.transifyProvider.currentTranslatorConfigPath,
       },
     };
     this?._view?.webview?.postMessage(message);
@@ -218,6 +238,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
           break;
         case MsgFromWebview.MSG_REQ_GET_SETTING_CONFIG:
           this.msgReqGetSettingConfig(data);
+          break;
+        case MsgFromWebview.MSG_REQ_UPDATE_TRANSLATOR_CONFIG:
+          this.msgReqUpdateTranslatorConfig(data);
           break;
         // case 'colorSelected': {
         //   vscode.window.activeTextEditor?.insertSnippet(new vscode.SnippetString(`#${data.value}`));

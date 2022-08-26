@@ -6,7 +6,8 @@ export type MessageType =
   | 'MSG_REQ_GET_TRANSIFY'
   | 'MSG_REQ_RELOAD'
   | 'MSG_REQ_GET_JIRA_ID'
-  | 'MSG_REQ_GET_SETTING_CONFIG';
+  | 'MSG_REQ_GET_SETTING_CONFIG'
+  | 'MSG_REQ_UPDATE_TRANSLATOR_CONFIG';
 
 export interface Message {
   type: MessageType;
@@ -46,4 +47,11 @@ export interface ReqGetJiraIdMessage extends Message {
 
 export interface ReqGetSettingConfigMessage extends Message {
   type: 'MSG_REQ_GET_SETTING_CONFIG';
+}
+
+export interface ReqUpdateTranslatorConfigMessage extends Message {
+  type: 'MSG_REQ_UPDATE_TRANSLATOR_CONFIG';
+  payload: {
+    currentTranslatorConfigPath: string;
+  }
 }
