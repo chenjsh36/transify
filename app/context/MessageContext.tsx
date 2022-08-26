@@ -18,4 +18,7 @@ export const TransifyMapContext = React.createContext<UseTransifyRes>({
   getTransify: () => {},
   getTransifyLoading: false,
   initError: '',
+  currentTranslatorConfigPath: '',
+  translatorConfigMap: {},
+  updateTranslatorConfig: (currentTranslatorConfigPath: string) => {},
 });
