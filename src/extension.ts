@@ -81,9 +81,9 @@ export function activate(context: vscode.ExtensionContext) {
       //     values: [[1, 2, 3, 4]],
       //   }
       // );
-      getJiraIdFromCurrentBranch().then(jiraId => {
-        vscode.window.showInformationMessage(`current jira id: ${jiraId}`);
-      });
+      // getJiraIdFromCurrentBranch().then(jiraId => {
+      //   vscode.window.showInformationMessage(`current jira id: ${jiraId}`);
+      // });
 
       // debugger;
       // const path = vscode.workspace.workspaceFolders;

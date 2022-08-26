@@ -33,7 +33,6 @@ export default function SidebarSearch() {
 
   // Project Select logic
   const [projectOptions, setProjectOptions] = useState<Option[]>([]);
-  const [currentProject, setCurrentProject] = useState<string>('');
   const [projectSelectForm] = Form.useForm();
 
   useEffect(() => {

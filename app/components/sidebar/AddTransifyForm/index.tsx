@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { Input, Select, Form, FormProps, Button, Space, Radio, Checkbox } from 'antd';
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
 import { MinusCircleOutlined } from '@ant-design/icons';
@@ -12,6 +12,7 @@ import {
 } from '../../../../src/types/messageFromExt';
 import Sync2GoogleSheet from '../Sync2GoogleSheet';
 import { useSettingConfig } from '../../../hooks/useSettingConfig';
+import { TransifyMapContext } from '../../../context/MessageContext';
 
 const { TextArea, Search } = Input;
 
@@ -31,6 +32,7 @@ export interface AddTransifyForm {
 export interface AddTransifyFormProps {
   resource?: string;
   search?: string;
+  
   onAddSuccess?: () => void;
 }
 
@@ -43,6 +45,9 @@ enum TransifyKeyTypeEnum {
 const PluralKeySuffixs = ['__zero', '__one', '__two', '__few', '__many', '__other'];
 
 export default function AddTransifyForm(props: AddTransifyFormProps) {
+  const {
+    currentTranslatorConfigPath,
+  } = useContext(TransifyMapContext);
   const { resource, onAddSuccess } = props;
   const [addForm] = Form.useForm<AddTransifyForm>();
   const [expand, setExpand] = useState<boolean>(false);
@@ -143,29 +148,33 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     }
   };
 
-  const getJiraId = async () => {
-    setJiraLoading(true);
-    let newJiraId = '';
-    let newBranchName = '';
-    try {
-      const res = await postMessage<ReqGetJiraIdMessage>({
-        type: 'MSG_REQ_GET_JIRA_ID',
-      });
-      if (res.success) {
-        newJiraId = res?.jiraId;
-        newBranchName = res?.branchName;
-        // setJIraId(res?.jiraId);
+  const getJiraId = useCallback(async () => {
+      setJiraLoading(true);
+      let newJiraId = '';
+      let newBranchName = '';
+      try {
+        const res = await postMessage<ReqGetJiraIdMessage>({
+          type: 'MSG_REQ_GET_JIRA_ID',
+        });
+        if (res.success) {
+          newJiraId = res?.jiraId;
+          newBranchName = res?.branchName;
+          // setJIraId(res?.jiraId);
+        }
+      } catch (e) {
+        console.error('err:', e);
       }
-    } catch (e) {
-      console.error('err:', e);
-    }
+  
+      setJiraLoading(false);
+      setBranchName(newBranchName);
+      addForm.setFieldsValue({
+        sheetTitle: newJiraId,
+      });
+  }, [addForm]);
 
-    setJiraLoading(false);
-    setBranchName(newBranchName);
-    addForm.setFieldsValue({
-      sheetTitle: newJiraId,
-    });
-  };
+  useEffect(() => {
+    getJiraId();
+  }, [currentTranslatorConfigPath, getJiraId]);
 
   const addFormProps: FormProps = {
     form: addForm,

@@ -44,7 +44,7 @@ export function execCommand(
     });
 }
 
-export async function getJiraIdFromCurrentBranch(): Promise<{
+export async function getJiraIdFromCurrentBranch(projectPath?: string): Promise<{
   jiraId: string;
   branchName: string;
 }> {
@@ -57,7 +57,8 @@ export async function getJiraIdFromCurrentBranch(): Promise<{
     };
   }
   const firstWorkspaceFolder = workspaceFolders?.[0];
-  const path = firstWorkspaceFolder?.uri?.path;
+  const firstWorkspacePath = firstWorkspaceFolder?.uri?.path;
+  const path = projectPath ? `${firstWorkspacePath}/${projectPath}` : firstWorkspacePath;
   try {
     const currentBrand = await execCommand('git branch --show-current', { cwd: path })();
     const jiraIdReg = /([A-Z]+-[0-9]+)\//gi;

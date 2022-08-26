@@ -153,7 +153,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
 
   public async msgReqGetJiraId(data: ReqGetJiraIdMessage) {
     const { reqId } = data;
-    const { jiraId, branchName } = await getJiraIdFromCurrentBranch();
+    const currentTranslatorConfigPath = this.transifyProvider.currentTranslatorConfigPath;
+    const projectPath = currentTranslatorConfigPath.split('/').slice(0, -1).join('/');
+    const { jiraId, branchName } = await getJiraIdFromCurrentBranch(projectPath);
     const message: GetJiraIdDoneMessage = {
       reqId,
       type: 'MSG_GET_JIRA_ID_DONE',

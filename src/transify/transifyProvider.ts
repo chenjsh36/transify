@@ -196,7 +196,7 @@ export class TransifyProvider {
 
     try {
       const sellerCenterRootUri = await vscode.workspace.findFiles(
-        'development/development.environment.json',
+        '**/development/development.environment.json',
         '**/{node_modules,host}/**',
         1
       );

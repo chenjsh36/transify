@@ -13,7 +13,7 @@ export default function Sync2GoogleSheet(props: Sync2GoogleSheetProps) {
   return (
     <div className="sync-google-cheet">
       <Checkbox {...checkboxProps}>Sync to Goggle Sheet</Checkbox>
-      {branchName && <div className="branch-name">current branch: {branchName}</div>}
+      {branchName && <div className="branch-name">current project branch: {branchName}</div>}
       {spreadsheetId && <div className="branch-name">
         
         <span>
