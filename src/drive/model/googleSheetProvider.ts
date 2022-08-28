@@ -134,6 +134,17 @@ export class GoogleSheetProvider {
     });
   }
 
+  getIdFromSheetTitle(sheetTitle?: string) {
+    if (!sheetTitle) {
+      return Date.now();
+    }
+    const id = +sheetTitle.split('-')?.[1];
+    if (isNaN(id)) {
+      return Date.now();
+    }
+    return id;
+  }
+
   async appendTransifyKeys({
     spreadsheetId,
     resource,
@@ -165,16 +176,152 @@ export class GoogleSheetProvider {
     let ifSheetExist = targetSheets.some(item => item.properties?.title === sheetTitle);
     if (!ifSheetExist) {
       try {
+        const newSheetId = this.getIdFromSheetTitle(sheetTitle);
         await service.spreadsheets.batchUpdate({
           spreadsheetId,
           requestBody: {
             requests: [
+              // 创建 sheet 
               {
                 addSheet: {
                   properties: {
                     title: sheetTitle,
+                    sheetId: newSheetId,
                     index: 0,
                   },
+                },
+              },
+              // 配置 header 行样式
+              {
+                repeatCell: {
+                  range: {
+                    sheetId: newSheetId,
+                    startRowIndex: 0,
+                    endRowIndex: 1,
+                  },
+                  cell: {
+                    userEnteredFormat: {
+                      backgroundColor: {
+                        red: 0.0,
+                        green: 0.0,
+                        blue: 0.0,
+                      },
+                      
+                      textFormat: {
+                        foregroundColor: {
+                          red: 1.0,
+                          green: 1.0,
+                          blue: 1.0,
+                        },
+                        fontSize: 12,
+                        bold: true,
+                      },
+                    },
+                  },
+                  fields: 'userEnteredFormat(backgroundColor,textFormat)',
+                },
+              },
+              // 配置整个 sheet 的样式
+              {
+                repeatCell: {
+                  range: {
+                    sheetId: newSheetId,
+                  },
+                  cell: {
+                    userEnteredFormat: {
+                      horizontalAlignment: 'LEFT',
+                      verticalAlignment: 'TOP',
+                      wrapStrategy: 'WRAP',
+                    }
+                  },
+                  fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy)',
+                }
+              },
+              // 固定第一行
+              {
+                updateSheetProperties: {
+                  properties: {
+                    sheetId: newSheetId,
+                    gridProperties: {
+                      frozenRowCount: 1,
+                    },
+                  },
+                  fields: 'gridProperties.frozenRowCount',
+                },
+              },
+              // 更新 key 列的宽度
+              {
+                updateDimensionProperties: {
+                  range: {
+                    sheetId: newSheetId,
+                    dimension: 'COLUMNS',
+                    startIndex: 0,
+                    endIndex: 1,
+                  },
+                  properties: {
+                    pixelSize: 200,
+                  },
+                  fields: 'pixelSize',
+                },
+              },
+              // 更新 resource 列的宽度              
+              {
+                updateDimensionProperties: {
+                  range: {
+                    sheetId: newSheetId,
+                    dimension: 'COLUMNS',
+                    startIndex: 1,
+                    endIndex: 2,
+                  },
+                  properties: {
+                    pixelSize: 100,
+                  },
+                  fields: 'pixelSize',
+                },
+              },
+              // 更新 content 列的宽度              
+              {
+                updateDimensionProperties: {
+                  range: {
+                    sheetId: newSheetId,
+                    dimension: 'COLUMNS',
+                    startIndex: 2,
+                    endIndex: 3,
+                  },
+                  properties: {
+                    pixelSize: 300,
+                  },
+                  fields: 'pixelSize',
+                },
+              },
+              // 更新 devs 列的宽度
+              {
+                updateDimensionProperties: {
+                  range: {
+                    sheetId: newSheetId,
+                    dimension: 'COLUMNS',
+                    startIndex: 3,
+                    endIndex: 4,
+                  },
+                  properties: {
+                    pixelSize: 230,
+                  },
+                  fields: 'pixelSize',
+                },
+              },
+              // 更新 update time 列的宽度
+              {
+                updateDimensionProperties: {
+                  range: {
+                    sheetId: newSheetId,
+                    dimension: 'COLUMNS',
+                    startIndex: 4,
+                    endIndex: 5,
+                  },
+                  properties: {
+                    pixelSize: 180,
+                  },
+                  fields: 'pixelSize',
                 },
               },
             ],
