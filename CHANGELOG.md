@@ -8,6 +8,14 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [0.1.4] - 2022-08-29
+### Fixed
+- Fix bundle
+
+## [0.1.3] - 2022-08-29
+### Added
+- Update google sheet format styles
+
 ## [0.1.2] - 2022-08-26
 ### Added
 - Automatic identification of sub-applications, support for application switching
