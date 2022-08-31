@@ -65,11 +65,12 @@ export class TransifySider implements vscode.WebviewViewProvider {
    * @param data new transify keys data
    */
   public async msgReqAddTransify(data: ReqAddTransifyMessage) {
-    const { resource, transifyKeyMap, sync2GoogleSheet, sheetTitle } = data.payload;
+    const { resource, transifyKeyMap, sync2GoogleSheet, sheetTitle, isUpdate } = data.payload;
     const { reqId } = data;
     const res = await this.transifyProvider.addTransifyKey({
       transifyKeyMap,
       resource,
+      isUpdate, 
     });
 
     if (sync2GoogleSheet && res.success) {
@@ -79,6 +80,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
         sheetTitle,
         resource,
         transifyKeyMap,
+        isUpdate,
       });
     }
 

@@ -78,7 +78,7 @@ export class GoogleSheetProvider {
         range,
       });
       const numRows = result.data.values ? result.data.values.length : 0;
-      return result;
+      return result?.data?.values ?? [];
     } catch (err) {
       // TODO (developer) - Handle exception
       throw err;
@@ -134,6 +134,11 @@ export class GoogleSheetProvider {
     });
   }
 
+  /**
+   * Return jira ID from jira number
+   * @param sheetTitle eg: SMPL-10086
+   * @returns 10086
+   */
   getIdFromSheetTitle(sheetTitle?: string) {
     if (!sheetTitle) {
       return Date.now();
@@ -145,16 +150,239 @@ export class GoogleSheetProvider {
     return id;
   }
 
+  async initTransifySheet({
+    service,
+    spreadsheetId,
+    sheetId,
+    sheetTitle,
+  }: {
+    service: sheets_v4.Sheets,
+    spreadsheetId: string;
+    sheetId: number;
+    sheetTitle?: string;
+  }) {
+    return service.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [
+          // 创建 sheet 
+          {
+            addSheet: {
+              properties: {
+                title: sheetTitle,
+                sheetId: sheetId,
+                index: 0,
+              },
+            },
+          },
+          // 配置 header 行样式
+          {
+            repeatCell: {
+              range: {
+                sheetId: sheetId,
+                startRowIndex: 0,
+                endRowIndex: 1,
+              },
+              cell: {
+                userEnteredFormat: {
+                  backgroundColor: {
+                    red: 0.0,
+                    green: 0.0,
+                    blue: 0.0,
+                  },
+                  
+                  textFormat: {
+                    foregroundColor: {
+                      red: 1.0,
+                      green: 1.0,
+                      blue: 1.0,
+                    },
+                    fontSize: 12,
+                    bold: true,
+                  },
+                },
+              },
+              fields: 'userEnteredFormat(backgroundColor,textFormat)',
+            },
+          },
+          // 配置整个 sheet 的样式
+          {
+            repeatCell: {
+              range: {
+                sheetId: sheetId,
+              },
+              cell: {
+                userEnteredFormat: {
+                  horizontalAlignment: 'LEFT',
+                  verticalAlignment: 'TOP',
+                  wrapStrategy: 'WRAP',
+                }
+              },
+              fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy)',
+            }
+          },
+          // 固定第一行
+          {
+            updateSheetProperties: {
+              properties: {
+                sheetId: sheetId,
+                gridProperties: {
+                  frozenRowCount: 1,
+                },
+              },
+              fields: 'gridProperties.frozenRowCount',
+            },
+          },
+          // 更新 key 列的宽度
+          {
+            updateDimensionProperties: {
+              range: {
+                sheetId: sheetId,
+                dimension: 'COLUMNS',
+                startIndex: 0,
+                endIndex: 1,
+              },
+              properties: {
+                pixelSize: 200,
+              },
+              fields: 'pixelSize',
+            },
+          },
+          // 更新 resource 列的宽度              
+          {
+            updateDimensionProperties: {
+              range: {
+                sheetId: sheetId,
+                dimension: 'COLUMNS',
+                startIndex: 1,
+                endIndex: 2,
+              },
+              properties: {
+                pixelSize: 100,
+              },
+              fields: 'pixelSize',
+            },
+          },
+          // 更新 content 列的宽度              
+          {
+            updateDimensionProperties: {
+              range: {
+                sheetId: sheetId,
+                dimension: 'COLUMNS',
+                startIndex: 2,
+                endIndex: 3,
+              },
+              properties: {
+                pixelSize: 300,
+              },
+              fields: 'pixelSize',
+            },
+          },
+          // 更新 devs 列的宽度
+          {
+            updateDimensionProperties: {
+              range: {
+                sheetId: sheetId,
+                dimension: 'COLUMNS',
+                startIndex: 3,
+                endIndex: 4,
+              },
+              properties: {
+                pixelSize: 230,
+              },
+              fields: 'pixelSize',
+            },
+          },
+          // 更新 update time 列的宽度
+          {
+            updateDimensionProperties: {
+              range: {
+                sheetId: sheetId,
+                dimension: 'COLUMNS',
+                startIndex: 4,
+                endIndex: 5,
+              },
+              properties: {
+                pixelSize: 180,
+              },
+              fields: 'pixelSize',
+            },
+          },
+          // 更细 create/update 列的宽度
+          {
+            updateDimensionProperties: {
+              range: {
+                sheetId: sheetId,
+                dimension: 'COLUMNS',
+                startIndex: 5,
+                endIndex: 6,
+              },
+              properties: {
+                pixelSize: 150,
+              },
+              fields: 'pixelSize',
+            },
+          },
+          // 初始化 header
+          {
+            appendCells: {
+              sheetId: sheetId,
+              fields: 'userEnteredValue(stringValue)',
+              rows: [
+                {
+                  values: [
+                    {
+                      userEnteredValue: {
+                        stringValue: 'Key',
+                      }
+                    },
+                    {
+                      userEnteredValue: {
+                        stringValue: 'Resource',
+                      },
+                    },
+                    {
+                      userEnteredValue: {
+                        stringValue: 'Content',
+                      }
+                    },
+                    {
+                      userEnteredValue: {
+                        stringValue: 'Dev',
+                      }
+                    },
+                    {
+                      userEnteredValue: {
+                        stringValue: 'Update Time',
+                      }
+                    },
+                    {
+                      userEnteredValue: {
+                        stringValue: "Create / Update",
+                      }
+                    },
+                  ]
+                }
+              ]
+            }
+          },
+        ],
+      },
+    });
+  }
+
   async appendTransifyKeys({
     spreadsheetId,
     resource,
     transifyKeyMap,
     sheetTitle,
+    isUpdate = false,
   }: {
     spreadsheetId: string;
     resource: string;
     transifyKeyMap: TransifyKeyMap;
     sheetTitle?: string;
+    isUpdate?: boolean;
   }) {
     const auth = await this.authenticator.authenticate();
     const service: sheets_v4.Sheets = sheet(auth);
@@ -172,160 +400,18 @@ export class GoogleSheetProvider {
       throw e;
     }
 
-    // 2. Add sheet and init sheet
-    let ifSheetExist = targetSheets.some(item => item.properties?.title === sheetTitle);
+    // 2. Add sheet and init sheet if sheet not exist
+    let targetSheet = targetSheets.find(item => item.properties?.title === sheetTitle);
+    let targetSheetId = targetSheet?.properties?.sheetId;
+    const ifSheetExist = !!targetSheet;
     if (!ifSheetExist) {
       try {
-        const newSheetId = this.getIdFromSheetTitle(sheetTitle);
-        await service.spreadsheets.batchUpdate({
+        targetSheetId = this.getIdFromSheetTitle(sheetTitle);
+        await this.initTransifySheet({
+          service,
           spreadsheetId,
-          requestBody: {
-            requests: [
-              // 创建 sheet 
-              {
-                addSheet: {
-                  properties: {
-                    title: sheetTitle,
-                    sheetId: newSheetId,
-                    index: 0,
-                  },
-                },
-              },
-              // 配置 header 行样式
-              {
-                repeatCell: {
-                  range: {
-                    sheetId: newSheetId,
-                    startRowIndex: 0,
-                    endRowIndex: 1,
-                  },
-                  cell: {
-                    userEnteredFormat: {
-                      backgroundColor: {
-                        red: 0.0,
-                        green: 0.0,
-                        blue: 0.0,
-                      },
-                      
-                      textFormat: {
-                        foregroundColor: {
-                          red: 1.0,
-                          green: 1.0,
-                          blue: 1.0,
-                        },
-                        fontSize: 12,
-                        bold: true,
-                      },
-                    },
-                  },
-                  fields: 'userEnteredFormat(backgroundColor,textFormat)',
-                },
-              },
-              // 配置整个 sheet 的样式
-              {
-                repeatCell: {
-                  range: {
-                    sheetId: newSheetId,
-                  },
-                  cell: {
-                    userEnteredFormat: {
-                      horizontalAlignment: 'LEFT',
-                      verticalAlignment: 'TOP',
-                      wrapStrategy: 'WRAP',
-                    }
-                  },
-                  fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy)',
-                }
-              },
-              // 固定第一行
-              {
-                updateSheetProperties: {
-                  properties: {
-                    sheetId: newSheetId,
-                    gridProperties: {
-                      frozenRowCount: 1,
-                    },
-                  },
-                  fields: 'gridProperties.frozenRowCount',
-                },
-              },
-              // 更新 key 列的宽度
-              {
-                updateDimensionProperties: {
-                  range: {
-                    sheetId: newSheetId,
-                    dimension: 'COLUMNS',
-                    startIndex: 0,
-                    endIndex: 1,
-                  },
-                  properties: {
-                    pixelSize: 200,
-                  },
-                  fields: 'pixelSize',
-                },
-              },
-              // 更新 resource 列的宽度              
-              {
-                updateDimensionProperties: {
-                  range: {
-                    sheetId: newSheetId,
-                    dimension: 'COLUMNS',
-                    startIndex: 1,
-                    endIndex: 2,
-                  },
-                  properties: {
-                    pixelSize: 100,
-                  },
-                  fields: 'pixelSize',
-                },
-              },
-              // 更新 content 列的宽度              
-              {
-                updateDimensionProperties: {
-                  range: {
-                    sheetId: newSheetId,
-                    dimension: 'COLUMNS',
-                    startIndex: 2,
-                    endIndex: 3,
-                  },
-                  properties: {
-                    pixelSize: 300,
-                  },
-                  fields: 'pixelSize',
-                },
-              },
-              // 更新 devs 列的宽度
-              {
-                updateDimensionProperties: {
-                  range: {
-                    sheetId: newSheetId,
-                    dimension: 'COLUMNS',
-                    startIndex: 3,
-                    endIndex: 4,
-                  },
-                  properties: {
-                    pixelSize: 230,
-                  },
-                  fields: 'pixelSize',
-                },
-              },
-              // 更新 update time 列的宽度
-              {
-                updateDimensionProperties: {
-                  range: {
-                    sheetId: newSheetId,
-                    dimension: 'COLUMNS',
-                    startIndex: 4,
-                    endIndex: 5,
-                  },
-                  properties: {
-                    pixelSize: 180,
-                  },
-                  fields: 'pixelSize',
-                },
-              },
-            ],
-          },
+          sheetId: targetSheetId,
+          sheetTitle,
         });
         window.showInformationMessage(
           `Add sheet [${sheetTitle}] to spread sheet [${spreadsheetId}] success`
@@ -338,24 +424,161 @@ export class GoogleSheetProvider {
       }
     }
 
-    // 3. append values
-    const range = `${sheetTitle}!A1:E1`;
+    // 3. calc new transify key infos
     const resourceUrl = `https://transify.sea.com/resources/${resource}`;
-    const values: any[][] = ifSheetExist
-      ? []
-      : [['key', 'resource', 'content', 'devs', 'update time']];
+    const values: string[][] = [];
     const date = new Date().toLocaleString();
     const username = os.userInfo().username;
+    const action = isUpdate ? 'update' : 'create';
     Object.keys(transifyKeyMap).forEach(key => {
       const content = transifyKeyMap[key];
-      values.push([key, resourceUrl, content, username, date]);
+      values.push([key, resourceUrl, content, username, date, action]);
+    });
+
+    // 4. Check if already in sheet if is update 
+    let existKeyMap: {[key: string]: {values: string[], index: number}} = {};
+    let values2Update: { values: string[], index: number }[] = [];
+    let values2Append: string[][] = [];
+    if (ifSheetExist && isUpdate) {
+      const valueRange = `${sheetTitle}!A2:F`;
+      const sheetValues = await this.getValues(spreadsheetId, valueRange);
+      sheetValues.forEach((sheetValue, index) => {
+        const [key] = sheetValue;
+        existKeyMap[key] = { values: sheetValue, index };
+      });
+      
+      values.forEach((sheetValue, index) => {
+        const [key] = sheetValue;  
+        if (existKeyMap[key]) {
+          const newValues = [...sheetValue.slice(0, -1), ...existKeyMap[key].values.slice(-1)];
+          values2Update.push({ values: newValues, index: existKeyMap[key].index});
+        } else {
+          values2Append.push(sheetValue);
+        }
+      });
+    } else {
+      values2Append = values;
+    }
+
+    const cells2Append: sheets_v4.Schema$RowData[] = values2Append.map(sheetValue => {
+      const [key, resource, content, dev, updateTime, oper] = sheetValue;
+      return {
+        values: [
+          {
+            userEnteredValue: {
+              stringValue: key,
+            }
+          },
+          {
+            userEnteredValue: {
+              stringValue: resource,
+            },
+            textFormatRuns: [
+              {
+                format: {
+                  link: {
+                    uri: resource,
+                  }
+                }
+              }
+            ]
+          },
+          {
+            userEnteredValue: {
+              stringValue: content,
+            }
+          },
+          {
+            userEnteredValue: {
+              stringValue: dev,
+            }
+          },
+          {
+            userEnteredValue: {
+              stringValue: updateTime,
+            }
+          },
+          {
+            userEnteredValue: {
+              stringValue: oper,
+            }
+          },
+        ]
+      };
+    });
+    const cells2UpdateRequestData: sheets_v4.Schema$Request[] = values2Update.map(({index, values}: {index: number, values: string[]}) => {
+      const [key, resource, content, dev, updateTime, oper] = values;
+      return {
+        updateCells: {
+          fields: 'userEnteredValue,textFormatRuns',
+          range: {
+            sheetId: targetSheetId,
+            startRowIndex: index + 1,
+            endRowIndex: index + 2,
+            startColumnIndex: 0,
+            endColumnIndex: values.length,
+          },
+          rows: [{
+            values: [
+              {
+                userEnteredValue: {
+                  stringValue: key,
+                }
+              },
+              {
+                userEnteredValue: {
+                  stringValue: resource,
+                },
+                textFormatRuns: [
+                  {
+                    format: {
+                      link: {
+                        uri: resource,
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                userEnteredValue: {
+                  stringValue: content,
+                }
+              },
+              {
+                userEnteredValue: {
+                  stringValue: dev,
+                }
+              },
+              {
+                userEnteredValue: {
+                  stringValue: updateTime,
+                }
+              },
+              {
+                userEnteredValue: {
+                  stringValue: oper,
+                }
+              },
+            ]
+          }]
+        }
+      };
     });
     try {
-      await this.append({
+      await service.spreadsheets.batchUpdate({
         spreadsheetId,
-        range,
-        valueInputOption: 'RAW',
-        values,
+        requestBody: {
+          requests: [
+            {
+              appendCells: {
+                sheetId: targetSheetId,
+                fields: "userEnteredValue,textFormatRuns",
+                rows: cells2Append
+              }
+            },
+            ...cells2UpdateRequestData,
+          ]
+        }
       });
       window.showInformationMessage(
         `Sync transify keys [${Object.keys(transifyKeyMap).join(

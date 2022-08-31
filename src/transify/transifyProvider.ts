@@ -467,10 +467,13 @@ export class TransifyProvider {
   public async addTransifyKey({
     transifyKeyMap = {},
     resource = defaultResource,
+    isUpdate = false,
   }: {
     transifyKeyMap: TransifyKeyMap;
     resource: string;
+    isUpdate?: boolean;
   }) {
+    const action = isUpdate ? 'Update' : 'Add';
     let addSuccess = false;
     let errorMessage = '';
     let res;
@@ -484,10 +487,10 @@ export class TransifyProvider {
       }
     } catch (e: any) {
       console.error('reqAddTransifyKeys failed', e);
-      errorMessage = e?.message || `Add transify key failed.`;
+      errorMessage = e?.message || `${action} transify key failed.`;
     }
     utils.showMessage(
-      `Add transify key [${Object.keys(transifyKeyMap)}] ${addSuccess ? 'success' : 'failed'}.`
+      `[${addSuccess ? 'Success' : 'Failed'}] ${action} transify key [${Object.keys(transifyKeyMap)}] .`
     );
     return {
       success: addSuccess,

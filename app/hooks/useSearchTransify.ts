@@ -73,7 +73,8 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
       });
     });
     setOptions(newOptions);
-  }, [transifyMap]);
+    debouceUpdateFilterList();
+  }, [transifyMap, debouceUpdateFilterList]);
 
 
   useEffect(() => {

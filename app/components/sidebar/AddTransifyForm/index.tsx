@@ -47,6 +47,7 @@ const PluralKeySuffixs = ['__zero', '__one', '__two', '__few', '__many', '__othe
 export default function AddTransifyForm(props: AddTransifyFormProps) {
   const {
     currentTranslatorConfigPath,
+    transifyMap,
   } = useContext(TransifyMapContext);
   const { resource, onAddSuccess } = props;
   const [addForm] = Form.useForm<AddTransifyForm>();
@@ -57,6 +58,8 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
 
   const [jiraLoading, setJiraLoading] = useState<boolean>(false);
   const [branchName, setBranchName] = useState<string>('');
+  
+  const [keyExist, setKeyExist] = useState<boolean>(false);
 
   const { settingConfig } = useSettingConfig({});
 
@@ -172,6 +175,11 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       });
   }, [addForm]);
 
+  const checkKeyExist = (key: string) => {
+    const exist = !!transifyMap[type as 'resource'][resourceId][key];
+    setKeyExist(exist);
+  };
+
   useEffect(() => {
     getJiraId();
   }, [currentTranslatorConfigPath, getJiraId]);
@@ -218,10 +226,12 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           transifyKeyMap,
           sync2GoogleSheet,
           sheetTitle,
+          isUpdate: keyExist,
         },
       });
       if (res.success) {
         // addForm.resetFields();
+        setKeyExist(true);
         onAddSuccess?.();
       }
       setAddLoading(false);
@@ -251,7 +261,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               { required: true, message: 'Please input transify key' },
             ]}
           >
-            <Input placeholder="New Transify key" />
+            <Input placeholder="New Transify key" onChange={(e) => checkKeyExist(e.target.value)}/>
           </Form.Item>
           <Form.Item
             name="transifyContent"
@@ -347,10 +357,18 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               <Button
                 type="primary"
                 htmlType="submit"
-                disabled={type !== 'resource'}
+                disabled={type !== 'resource' || !!keyExist}
                 loading={addLoading}
               >
-                Submit
+                Add Key
+              </Button>
+              <Button
+                type="primary"
+                htmlType="submit"
+                disabled={type !== 'resource' || !keyExist}
+                loading={addLoading}
+              >
+                Update Key
               </Button>
               <Button htmlType="button" onClick={onCancelAddForm}>
                 Cancel
