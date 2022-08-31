@@ -8,6 +8,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [0.1.6] - 2022-08-31
+### Added
+- Support old version
+
+
 ## [0.1.5] - 2022-08-31
 ### Added
 - Support update keys

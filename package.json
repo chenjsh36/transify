@@ -3,9 +3,9 @@
   "name": "transify",
   "displayName": "Transify",
   "description": "Shopee transify plugin",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "engines": {
-    "vscode": "^1.69.0"
+    "vscode": "^1.58.0"
   },
   "categories": [
     "Other"
