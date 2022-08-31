@@ -8,6 +8,12 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [0.1.5] - 2022-08-31
+### Added
+- Support update keys
+- Google sheet add "create/update" columns
+
+
 ## [0.1.4] - 2022-08-29
 ### Fixed
 - Fix bundle

@@ -258,7 +258,7 @@ export class GoogleSheetProvider {
                 endIndex: 2,
               },
               properties: {
-                pixelSize: 100,
+                pixelSize: 260,
               },
               fields: 'pixelSize',
             },

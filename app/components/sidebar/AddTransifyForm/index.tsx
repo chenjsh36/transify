@@ -110,8 +110,9 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       pluralKeys = [],
       transifyContent,
     } = addForm.getFieldsValue(true) as AddTransifyForm;
-    const newPluralKeys = pluralKeys.map(item => {
-      const suffix = '__' + item.transifyKey?.split('__')?.slice(-1)?.[0];
+    const newPluralKeys = pluralKeys.map((item, index) => {
+      // const suffix = '__' + item.transifyKey?.split('__')?.slice(-1)?.[0];
+      const suffix = PluralKeySuffixs[index];
       return {
         ...item,
         transifyKey: `${transifyKey}${suffix}`,
