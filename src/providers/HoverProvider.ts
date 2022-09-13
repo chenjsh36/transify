@@ -34,16 +34,40 @@ export class TsHoverProvider implements vscode.HoverProvider {
 function getStringInLine(lineText: string, character: number) {
   const regexp = /\"(.+?)\"/ig;
   const regexp2 = /\'(.+?)\'/ig;
-  const execResult = regexp.exec(lineText);
-  const execResult2 = regexp2.exec(lineText);
-  if (execResult === null && execResult2 === null) {
+  const execResults = getMatchResults(regexp, lineText);
+  const execResults2 = getMatchResults(regexp2, lineText);
+  // 处理一行有多个的场景
+  // 处理一行有两种模式的场景
+  // 处理 :content="$t('ps_edit_text_reach_limit_not_publish')"> 这种嵌套的场景
+  const execResultMatch = execResults.find(item => item.index <= character && item.index + item[0].length >= character);
+  const execResult2Match = execResults2.find(item => item.index <= character && item.index + item[0].length >= character);
+  if (execResultMatch === null && execResult2Match === null) {
     return null;
   }
-  if (execResult && execResult.index <= character && execResult.index + execResult[0].length >= character) {
-    return execResult[1];
+  if (execResultMatch && execResult2Match) {
+    return execResultMatch.index > execResult2Match.index ? execResultMatch[1] : execResult2Match[1];
   }
-  if (execResult2 && execResult2.index <= character && execResult2.index + execResult2[0].length >= character) {
-    return execResult2[1];
+  if (execResultMatch) {
+    return execResultMatch[1];
+  }
+  if (execResult2Match) {
+    return execResult2Match[1];
   }
   return null;
+}
+
+function getMatchResults(regexp: RegExp, value: string) {
+  const result: RegExpExecArray[] = [];
+  let hasNext = true;
+
+  while (hasNext) {
+    const execResult = regexp.exec(value);
+    if (execResult === null) {
+      hasNext = false;
+    } else {
+      result.push(execResult);
+    }
+  }
+
+  return result;
 }

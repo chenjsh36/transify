@@ -8,6 +8,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [0.1.7] - 2022-09-13
+### Fixed
+- Failed to show translation when there has serveral keys in one line.
+
+
 ## [0.1.6] - 2022-08-31
 ### Added
 - Support old version
