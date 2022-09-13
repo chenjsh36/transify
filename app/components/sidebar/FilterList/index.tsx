@@ -24,7 +24,6 @@ export default function FilterList(props: FilterListProps) {
   });
 
   const listSize = useSize(document.querySelector('.filter-list-spin'));
-  console.log('list size:', listSize);
   useEffect(() => {
     const [type, resourceId] = (resource ?? '')?.split('-');
     setResourceObj({
