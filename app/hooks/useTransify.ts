@@ -13,6 +13,7 @@ export interface UseTransifyRes {
   getTransifyLoading: boolean;
   getTransify: (params: { resources: string[]; collections: string[] }) => void;
   updateTranslatorConfig: (currentTranslatorConfigPath: string) => void;
+  initTransify: (language: string) => void;
 }
 
 export default function useTransify(): UseTransifyRes {
@@ -28,10 +29,13 @@ export default function useTransify(): UseTransifyRes {
     setTransifyMap(value);
   };
 
-  const initTransify = async () => {
+  const initTransify = async (language: string = 'en') => {
     setGetTransifyLoading(true);
     const res = await postMessage<ReqInitTransify>({
       type: 'MSG_REQ_INIT_TRANSIFY',
+      payload: {
+        language
+      }
     });
     setGetTransifyLoading(false);
     if (res.success) {
@@ -84,5 +88,6 @@ export default function useTransify(): UseTransifyRes {
     getTransifyLoading,
     getTransify,
     updateTranslatorConfig,
+    initTransify,
   };
 }

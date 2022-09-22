@@ -48,6 +48,7 @@ export class TransifyProvider {
     lazyCollections: [],
   };
   public keyPrefix: string = '';
+  public currentLanguage: string = 'en';
 
   constructor() {
     this.inited = false;
@@ -97,9 +98,10 @@ export class TransifyProvider {
     };
   }
 
-  public async initTransify(forceUpdate?: boolean) {
+  public async initTransify(forceUpdate?: boolean, language?: string) {
     let success = true;
     let errorMessage = '';
+    this.currentLanguage = language ?? this.currentLanguage;
     // 首次加载或强制更新时，重新读取配置和获取翻译
     if (!this.inited || forceUpdate) {
       this.resetTransifyMap();
@@ -402,7 +404,7 @@ export class TransifyProvider {
 
     const { resources, collections, lazyCollections, lazyResources } = translatorConfig;
     const res = await reqGetCollectionsAndResouces({
-      language: 'en',
+      language: this.currentLanguage,
       resources: [...resources], // , ...lazyResources],
       collections: [...collections], // , ...lazyCollections],
     });
@@ -502,7 +504,7 @@ export class TransifyProvider {
     let success = false;
     let errorMessage = '';
     try {
-      const res = await reqGetTransifyKeys({ resource });
+      const res = await reqGetTransifyKeys({ resource, language: this.currentLanguage });
       if (res?.status && res?.status >= 200 && res?.status < 300) {
         // 请求成功
         this.updateTransifyMap(resource, res?.data ?? {});

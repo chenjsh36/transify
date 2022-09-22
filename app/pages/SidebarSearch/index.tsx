@@ -77,9 +77,9 @@ export default function SidebarSearch() {
   });
 
   useEffect(() => {
-    const hasInputTransifyKeyField = form.getFieldValue('transifyKey');
-    if (!hasInputTransifyKeyField) {
-      form.setFieldsValue({ transifyKey: keyPrefix });
+    const hasInputSearchField = form.getFieldValue('search');
+    if (!hasInputSearchField) {
+      form.setFieldsValue({ search: keyPrefix });
     }
   }, [keyPrefix, form]);
 
@@ -88,7 +88,7 @@ export default function SidebarSearch() {
     name: 'searchForm',
     layout: 'vertical',
     autoComplete: 'off',
-    initialValues: { transifyKey: keyPrefix },
+    initialValues: { search: keyPrefix, filterBy: 'key' },
     onValuesChange: values => {
       const changedKeys = Object.keys(values);
       const hasChangedResource = changedKeys.includes('resource');
@@ -155,8 +155,18 @@ export default function SidebarSearch() {
             })}
           </Select>
         </Form.Item>
-        <Form.Item name="transifyKey">
-          <Input placeholder="Filter for transify key" />
+        <Form.Item name="filterBy">
+          <Select placeholder="Filter By">
+            <Select.Option value="key" key="key">
+              Filter by key
+            </Select.Option>
+            <Select.Option value="content" key="content">
+              Filter by content
+            </Select.Option>
+          </Select>
+        </Form.Item>
+        <Form.Item name="search">
+          <Input placeholder="Filter for input" />
         </Form.Item>
       </Form>
       <AddTransifyForm {...addTransifyFormProps} />

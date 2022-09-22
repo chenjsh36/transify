@@ -18,7 +18,8 @@ export interface Option {
 
 export interface SearchForm {
   resource: string;
-  transifyKey: string;
+  filterBy: string; // by key or content
+  search: string;
   currentTranslatorConfigPath: string;
 }
 
@@ -28,7 +29,7 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
   const [filterList, setFilterList] = useState<{ key: string; content: string }[]>([]);
 
   const updateFilterList = () => {
-    const { resource, transifyKey } = form.getFieldsValue(true);
+    const { resource, search, filterBy } = form.getFieldsValue(true);
     if (!resource) {
       setFilterList([]);
       return;
@@ -38,7 +39,17 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
 
     const newFilterList: { key: string; content: string }[] = [];
     Object.keys(transifyKeyMap)
-      .filter(key => transifyKey === '' || key.includes(transifyKey))
+      .filter(key => {
+        if (search === '') {
+          return true;
+        }
+        // filter by content
+        if (filterBy === 'content') {
+          return transifyKeyMap[key].includes(search);
+        }
+        // filter by key
+        return key.includes(search);
+      })
       .forEach(key => {
         newFilterList.push({
           key,

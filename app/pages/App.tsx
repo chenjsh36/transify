@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { MemoryRouter as Router, Switch } from 'react-router-dom';
-import { Button, Space, Alert } from 'antd';
+import { Button, Space, Alert, Select } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { routes } from '../routes/config';
 import { RouteWithSubRoutes } from '../routes/RouteWithSubRoutes';
@@ -9,9 +9,10 @@ import { Message } from '../../src/types/messageFromExt';
 import { ReqReloadMessage } from '../../src/types/messageFromWebview';
 import useTransify from '../hooks/useTransify';
 import { listenMessage } from '../api';
+import { LanguageCodeList} from '../../src/constants/language';
 
 export const App = () => {
-  const { initError, keyPrefix, transifyMap, currentTranslatorConfigPath, translatorConfigMap, updateTransifyMap, getTransifyLoading, getTransify, updateTranslatorConfig } =
+  const { initError, keyPrefix, transifyMap, currentTranslatorConfigPath, translatorConfigMap, updateTransifyMap, getTransifyLoading, getTransify, updateTranslatorConfig, initTransify } =
     useTransify();
 
   useEffect(() => {
@@ -28,16 +29,37 @@ export const App = () => {
     });
   };
 
+  const handleLangChange = (lang: string) => {
+    initTransify(lang);
+  };
+
   return (
     <Router initialEntries={['/sidebar/search', '/sidebar/add']}>
       <div id="transify-layout">
-        <Button
-          onClick={handleReloadWebview}
-          icon={<ReloadOutlined />}
-          style={{ marginBottom: '8px', width: '120px' }}
-        >
-          Reload
-        </Button>
+        <Space align="center" style={{marginBottom: '8px'}}>
+          <Button
+            onClick={handleReloadWebview}
+            icon={<ReloadOutlined />}
+            style={{ width: '120px' }}
+          >
+            Reload
+          </Button>
+          <Select
+            style={{ width: 120 }}
+            defaultValue={LanguageCodeList[0]}
+            onChange={handleLangChange}
+          >
+            {
+              LanguageCodeList.map((lang: string) => {
+                return (
+                  <Select.Option value={lang} key={lang}>
+                    {lang}
+                  </Select.Option>
+                );
+              })
+            }
+          </Select>
+        </Space>
         {initError && <Alert message={initError} type="warning" style={{ marginBottom: '8px' }} showIcon />}
         <TransifyMapContext.Provider
           value={{
@@ -50,6 +72,7 @@ export const App = () => {
             getTransifyLoading,
             getTransify,
             updateTranslatorConfig,
+            initTransify,
           }}
         >
           <Switch>

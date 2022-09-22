@@ -24,6 +24,7 @@ export interface AxionsResponse<T> {
 export interface ReqGetTransifyKeysParams {
   resource?: string;
   token?: string;
+  language?: string;
 }
 
 export type TransifyKeyMap = { [transifyKey: string]: string };
@@ -34,10 +35,10 @@ export function reqGetTransifyKeys(
   params: ReqGetTransifyKeysParams
 ): Promise<AxionsResponse<ReqGetTransifyKeysResponse>> {
   const token = getTokenFromSetting();
-  const { resource = defaultResource } = params;
+  const { resource = defaultResource, language = 'en' } = params;
   return axios({
     method: 'get',
-    url: `${baseUrl}/api/resources/${resource}/languagestoken/export/json`,
+    url: `${baseUrl}/api/resources/${resource}/languagestoken/${language}/export/json`,
     headers: {
       Authorization: token,
     },

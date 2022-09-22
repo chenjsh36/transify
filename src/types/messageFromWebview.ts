@@ -17,6 +17,9 @@ export interface Message {
 
 export interface ReqInitTransify extends Message {
   type: 'MSG_REQ_INIT_TRANSIFY';
+  payload: {
+    language: string;
+  }
 }
 
 export interface ReqAddTransifyMessage extends Message {

@@ -136,8 +136,9 @@ export class TransifySider implements vscode.WebviewViewProvider {
    * Get config setting and transify keys.
    */
   public async msgReqInitTransify(data: ReqInitTransify) {
-    const { reqId } = data;
-    const { success, errorMessage } = await this.transifyProvider.initTransify(true);
+    const { reqId, payload } = data;
+    const { language } = payload;
+    const { success, errorMessage } = await this.transifyProvider.initTransify(true, language);
     const message: GetTransifyDoneMessage = {
       reqId,
       type: 'MSG_GET_TRANSIFY_DONE',
