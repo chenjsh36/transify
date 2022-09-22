@@ -8,6 +8,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [0.1.8] - 2022-09-22
+### Added
+- Support switch language
+- Support search by transify content
+
 ## [0.1.7] - 2022-09-13
 ### Fixed
 - Failed to show translation when there has serveral keys in one line.
