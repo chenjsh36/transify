@@ -21,4 +21,5 @@ export const TransifyMapContext = React.createContext<UseTransifyRes>({
   currentTranslatorConfigPath: '',
   translatorConfigMap: {},
   updateTranslatorConfig: (currentTranslatorConfigPath: string) => {},
+  initTransify: () => {},
 });
