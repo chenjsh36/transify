@@ -45,7 +45,7 @@ export const App = () => {
             Reload
           </Button>
           <Select
-            style={{ width: 120 }}
+            style={{ width: 100 }}
             defaultValue={LanguageCodeList[0]}
             onChange={handleLangChange}
           >
