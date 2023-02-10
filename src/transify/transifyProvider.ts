@@ -162,7 +162,17 @@ export class TransifyProvider {
         '**/module.json',
         '**/{node_modules,host}/**',
         100
-      );  
+      );
+      
+      // mmfModule use
+      if (!moduleJsonUris.length) {
+        moduleJsonUris = await vscode.workspace.findFiles(
+          '**/config/.remote-config.json',
+          '**/{node_modules,host}/**',
+          100
+        );
+      }
+      // console.log('moduleJsonUris', moduleJsonUris);
     } catch (e) {
 
     }
@@ -192,6 +202,7 @@ export class TransifyProvider {
       ...validateModuleJsPromises,
     ]);
     const validResult = validateResults.filter(result => !!result.success);
+    console.log('validResult', validResult);
     if (!validResult.length) {
       return validResult;
     }
@@ -260,7 +271,8 @@ export class TransifyProvider {
         }
         try {
           const moduleJson = JSON.parse(data);
-          if (!moduleJson?.translator) {
+          const translator = moduleJson?.translator || moduleJson?.params?.translator;
+          if (!translator) {
             resolve(errorRes);
             return;
           }
@@ -269,9 +281,9 @@ export class TransifyProvider {
             collections = [],
             lazyResources = [],
             lazyCollections = [],
-          } = moduleJson?.translator;
+          } = translator;
           const workspacePath = vscode.workspace.workspaceFolders;
-          console.log(workspacePath);
+          // console.log('workspacePath', workspacePath);
           const relativePath = workspacePath?.length ? path.relative(workspacePath[0].uri.path, uri.path) : uri.path;
           resolve({
             success: true,
