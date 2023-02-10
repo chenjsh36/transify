@@ -8,6 +8,12 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+
+## [0.1.9] - 2023-02-10
+### Added
+- Support mmf module
+
+
 ## [0.1.8] - 2022-09-22
 ### Added
 - Support switch language
