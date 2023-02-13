@@ -164,18 +164,23 @@ export class TransifyProvider {
         100
       );
       
-      // mmfModule use
-      if (!moduleJsonUris.length) {
-        moduleJsonUris = await vscode.workspace.findFiles(
-          '**/config/.remote-config.json',
-          '**/{node_modules,host}/**',
-          100
-        );
-      }
-      // console.log('moduleJsonUris', moduleJsonUris);
     } catch (e) {
 
     }
+
+    // mmfModule use
+    try {
+      moduleJsonUris = await vscode.workspace.findFiles(
+        '**/config/.remote-config.json',
+        '**/{node_modules,host}/**',
+        100
+      );
+
+    } catch (e) {
+
+    }
+
+    // console.log('moduleJsonUris', moduleJsonUris);
 
     let appConfigUris: vscode.Uri[] = [];
     try {
