@@ -157,30 +157,29 @@ export class TransifyProvider {
     }[]
   > {
     let moduleJsonUris: vscode.Uri[] = [];
-    try {
-      moduleJsonUris = await vscode.workspace.findFiles(
-        '**/module.json',
-        '**/{node_modules,host}/**',
-        100
-      );
-      
-    } catch (e) {
 
-    }
-
-    // mmfModule use
+    // 优先读取 mmfModule 里的配置，没有的话再读取 module.json
     try {
       moduleJsonUris = await vscode.workspace.findFiles(
         '**/config/.remote-config.json',
         '**/{node_modules,host}/**',
         100
       );
-
     } catch (e) {
-
     }
-
-    // console.log('moduleJsonUris', moduleJsonUris);
+    
+    // 不是 MMF 项目，读取默认的 module.json 配置
+    if (!moduleJsonUris.length) {
+      try {
+        moduleJsonUris = await vscode.workspace.findFiles(
+          '**/module.json',
+          '**/{node_modules,host}/**',
+          100
+        );      
+      } catch (e) {
+  
+      }
+    }
 
     let appConfigUris: vscode.Uri[] = [];
     try {
@@ -207,7 +206,6 @@ export class TransifyProvider {
       ...validateModuleJsPromises,
     ]);
     const validResult = validateResults.filter(result => !!result.success);
-    console.log('validResult', validResult);
     if (!validResult.length) {
       return validResult;
     }
@@ -288,7 +286,6 @@ export class TransifyProvider {
             lazyCollections = [],
           } = translator;
           const workspacePath = vscode.workspace.workspaceFolders;
-          // console.log('workspacePath', workspacePath);
           const relativePath = workspacePath?.length ? path.relative(workspacePath[0].uri.path, uri.path) : uri.path;
           resolve({
             success: true,
