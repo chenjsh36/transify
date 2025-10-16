@@ -20,6 +20,7 @@ export interface AddTransifyForm {
   transifyKeyType: TransifyKeyTypeEnum;
   transifyKey: string;
   transifyContent: string;
+  batchJson?: string; // 新增：批量添加的 JSON 字符串
   isPluralKey: boolean;
   pluralKeys?: {
     transifyKey: string;
@@ -39,7 +40,8 @@ export interface AddTransifyFormProps {
 enum TransifyKeyTypeEnum {
   Normal = 1,
   Plural = 2,
-  Area = 3,
+  Batch = 3,
+  Area = 4,
 }
 
 const PluralKeySuffixs = ['__zero', '__one', '__two', '__few', '__many', '__other'];
@@ -60,6 +62,12 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
   const [branchName, setBranchName] = useState<string>('');
   
   const [keyExist, setKeyExist] = useState<boolean>(false);
+  
+  // Batch JSON 相关状态
+  const [batchJsonValid, setBatchJsonValid] = useState<boolean>(false);
+  const [batchJsonError, setBatchJsonError] = useState<string>('');
+  const [batchKeyCount, setBatchKeyCount] = useState<number>(0);
+  const [batchHasExistingKeys, setBatchHasExistingKeys] = useState<boolean>(false);
 
   const { settingConfig } = useSettingConfig({});
 
@@ -152,6 +160,65 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     }
   };
 
+  /**
+   * 验证并解析批量 JSON
+   */
+  const validateBatchJson = (jsonStr: string) => {
+    // 重置状态
+    setBatchJsonValid(false);
+    setBatchJsonError('');
+    setBatchKeyCount(0);
+    setBatchHasExistingKeys(false);
+
+    if (!jsonStr || !jsonStr.trim()) {
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(jsonStr);
+
+      // 验证是否为对象
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        setBatchJsonError('JSON must be a plain object');
+        return;
+      }
+
+      const entries = Object.entries(parsed);
+      
+      // 验证是否为空对象
+      if (entries.length === 0) {
+        setBatchJsonError('JSON object cannot be empty');
+        return;
+      }
+
+      // 验证数量限制
+      if (entries.length > 50) {
+        setBatchJsonError(`Too many keys (${entries.length}). Maximum is 50 keys per batch`);
+        return;
+      }
+
+      // 验证所有值都是字符串
+      const invalidEntries = entries.filter(([k, v]) => typeof v !== 'string');
+      if (invalidEntries.length > 0) {
+        setBatchJsonError(`All values must be strings. Invalid key: "${invalidEntries[0][0]}"`);
+        return;
+      }
+
+      // 检查是否有已存在的 key
+      const existingKeys = entries.filter(([key]) => {
+        return !!transifyMap[type as 'resource']?.[resourceId]?.[key];
+      });
+
+      // 验证通过
+      setBatchJsonValid(true);
+      setBatchKeyCount(entries.length);
+      setBatchHasExistingKeys(existingKeys.length > 0);
+
+    } catch (e: any) {
+      setBatchJsonError(`Invalid JSON: ${e.message}`);
+    }
+  };
+
   const getJiraId = useCallback(async () => {
       setJiraLoading(true);
       let newJiraId = '';
@@ -194,11 +261,20 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       const changedKeys = Object.keys(values);
       if (changedKeys.includes('transifyKeyType')) {
         resetPluralKeys();
+        // 重置批量 JSON 状态
+        setBatchJsonValid(false);
+        setBatchJsonError('');
+        setBatchKeyCount(0);
+        setBatchHasExistingKeys(false);
         return;
       }
       if (changedKeys.includes('transifyKey') || changedKeys.includes('transifyContent')) {
         const isPluralKey = addForm.getFieldValue('transifyKeyType') === TransifyKeyTypeEnum.Plural;
         isPluralKey && updatePluralKeys();
+        return;
+      }
+      if (changedKeys.includes('batchJson')) {
+        validateBatchJson(values.batchJson || '');
         return;
       }
     },
@@ -208,17 +284,42 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
         transifyContent,
         transifyKeyType,
         pluralKeys,
+        batchJson,
         sync2GoogleSheet,
         sheetTitle,
       } = values;
-      const transifyKeyMap: TransifyKeyMap = {
-        [transifyKey]: transifyContent,
-      };
-      if (transifyKeyType === TransifyKeyTypeEnum.Plural) {
+      
+      let transifyKeyMap: TransifyKeyMap = {};
+      let isUpdate = keyExist;
+
+      // 根据不同类型处理
+      if (transifyKeyType === TransifyKeyTypeEnum.Batch) {
+        // 批量模式
+        if (!batchJson || !batchJsonValid) {
+          return;
+        }
+        try {
+          transifyKeyMap = JSON.parse(batchJson);
+          // 批量模式下，isUpdate 由 batchHasExistingKeys 决定
+          isUpdate = batchHasExistingKeys;
+        } catch (e) {
+          return;
+        }
+      } else if (transifyKeyType === TransifyKeyTypeEnum.Plural) {
+        // 复数模式
+        transifyKeyMap = {
+          [transifyKey]: transifyContent,
+        };
         (pluralKeys ?? [])?.forEach(({ transifyKey, transifyContent }) => {
           transifyKeyMap[transifyKey] = transifyContent;
         });
+      } else {
+        // 普通模式
+        transifyKeyMap = {
+          [transifyKey]: transifyContent,
+        };
       }
+
       setAddLoading(true);
       const res = await postMessage<ReqAddTransifyMessage>({
         type: 'MSG_REQ_ADD_TRANSIFY',
@@ -227,12 +328,14 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           transifyKeyMap,
           sync2GoogleSheet,
           sheetTitle,
-          isUpdate: keyExist,
+          isUpdate,
         },
       });
       if (res.success) {
         // addForm.resetFields();
-        setKeyExist(true);
+        if (transifyKeyType !== TransifyKeyTypeEnum.Batch) {
+          setKeyExist(true);
+        }
         onAddSuccess?.();
       }
       setAddLoading(false);
@@ -251,24 +354,94 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
             <Radio.Group>
               <Radio value={TransifyKeyTypeEnum.Normal}>Normal</Radio>
               <Radio value={TransifyKeyTypeEnum.Plural}>Plural</Radio>
+              <Radio value={TransifyKeyTypeEnum.Batch}>Batch JSON</Radio>
               <Radio value={TransifyKeyTypeEnum.Area} disabled>
                 Area
               </Radio>
             </Radio.Group>
           </Form.Item>
+          {/* Normal 和 Plural 模式下显示 */}
           <Form.Item
-            name="transifyKey"
-            rules={[
-              { required: true, message: 'Please input transify key' },
-            ]}
+            noStyle
+            shouldUpdate={(prevValues, curValues) => {
+              return prevValues.transifyKeyType !== curValues.transifyKeyType;
+            }}
           >
-            <Input placeholder="New Transify key" onChange={(e) => checkKeyExist(e.target.value)}/>
+            {({ getFieldValue }) => {
+              const keyType = getFieldValue('transifyKeyType');
+              if (keyType === TransifyKeyTypeEnum.Batch) {
+                return null;
+              }
+              return (
+                <>
+                  <Form.Item
+                    name="transifyKey"
+                    rules={[
+                      { required: true, message: 'Please input transify key' },
+                    ]}
+                  >
+                    <Input placeholder="New Transify key" onChange={(e) => checkKeyExist(e.target.value)}/>
+                  </Form.Item>
+                  <Form.Item
+                    name="transifyContent"
+                    rules={[{ required: true, message: 'Please input transify content' }]}
+                  >
+                    <TextArea rows={4} placeholder="New Transify content" />
+                  </Form.Item>
+                </>
+              );
+            }}
           </Form.Item>
+
+          {/* Batch 模式下显示 */}
           <Form.Item
-            name="transifyContent"
-            rules={[{ required: true, message: 'Please input transify content' }]}
+            noStyle
+            shouldUpdate={(prevValues, curValues) => {
+              return prevValues.transifyKeyType !== curValues.transifyKeyType;
+            }}
           >
-            <TextArea rows={4} placeholder="New Transify content" />
+            {({ getFieldValue }) => {
+              const keyType = getFieldValue('transifyKeyType');
+              if (keyType !== TransifyKeyTypeEnum.Batch) {
+                return null;
+              }
+              return (
+                <>
+                  <Form.Item
+                    name="batchJson"
+                    rules={[
+                      { required: true, message: 'Please input JSON data' },
+                      {
+                        validator: (_, value) => {
+                          if (!value || !value.trim()) {
+                            return Promise.reject();
+                          }
+                          if (!batchJsonValid && batchJsonError) {
+                            return Promise.reject(new Error(batchJsonError));
+                          }
+                          return Promise.resolve();
+                        },
+                      },
+                    ]}
+                    validateStatus={
+                      batchJsonError ? 'error' : batchJsonValid ? 'success' : undefined
+                    }
+                    help={
+                      batchJsonError
+                        ? batchJsonError
+                        : batchJsonValid
+                        ? `✓ Valid JSON, ${batchKeyCount} key${batchKeyCount > 1 ? 's' : ''} detected${batchHasExistingKeys ? ' (some keys already exist, will be updated)' : ''}`
+                        : 'Input JSON format: {"key1": "content1", "key2": "content2"}'
+                    }
+                  >
+                    <TextArea
+                      rows={10}
+                      placeholder={`{\n  "key1": "content1",\n  "key2": "content2"\n}`}
+                    />
+                  </Form.Item>
+                </>
+              );
+            }}
           </Form.Item>
           <Form.Item
             noStyle
@@ -353,28 +526,63 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               );
             }}
           </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                type="primary"
-                htmlType="submit"
-                disabled={type !== 'resource' || !!keyExist}
-                loading={addLoading}
-              >
-                Add Key
-              </Button>
-              <Button
-                type="primary"
-                htmlType="submit"
-                disabled={type !== 'resource' || !keyExist}
-                loading={addLoading}
-              >
-                Update Key
-              </Button>
-              <Button htmlType="button" onClick={onCancelAddForm}>
-                Cancel
-              </Button>
-            </Space>
+          <Form.Item
+            noStyle
+            shouldUpdate={(prevValues, curValues) => {
+              return prevValues.transifyKeyType !== curValues.transifyKeyType;
+            }}
+          >
+            {({ getFieldValue }) => {
+              const keyType = getFieldValue('transifyKeyType');
+              
+              // Batch 模式下显示单一按钮
+              if (keyType === TransifyKeyTypeEnum.Batch) {
+                return (
+                  <Form.Item>
+                    <Space>
+                      <Button
+                        type="primary"
+                        htmlType="submit"
+                        disabled={type !== 'resource' || !batchJsonValid}
+                        loading={addLoading}
+                      >
+                        {batchHasExistingKeys ? 'Add/Update Keys' : 'Add Keys'}
+                      </Button>
+                      <Button htmlType="button" onClick={onCancelAddForm}>
+                        Cancel
+                      </Button>
+                    </Space>
+                  </Form.Item>
+                );
+              }
+              
+              // Normal 和 Plural 模式下显示两个按钮
+              return (
+                <Form.Item>
+                  <Space>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      disabled={type !== 'resource' || !!keyExist}
+                      loading={addLoading}
+                    >
+                      Add Key
+                    </Button>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      disabled={type !== 'resource' || !keyExist}
+                      loading={addLoading}
+                    >
+                      Update Key
+                    </Button>
+                    <Button htmlType="button" onClick={onCancelAddForm}>
+                      Cancel
+                    </Button>
+                  </Space>
+                </Form.Item>
+              );
+            }}
           </Form.Item>
         </Form>
       )}

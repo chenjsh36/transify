@@ -23,10 +23,17 @@ export interface SearchForm {
   currentTranslatorConfigPath: string;
 }
 
+export interface FilterItem {
+  key: string;
+  content: string;
+  matchType: 'exact' | 'prefix' | 'contains';
+  matchIndex: number;
+}
+
 export default function useSearchTransify({ transifyMap, getTransify, currentTranslatorConfigPath, translatorConfigMap }: UseSearchTransifyProps) {
   const [options, setOptions] = useState<Option[]>([]);
   const [form] = Form.useForm<SearchForm>();
-  const [filterList, setFilterList] = useState<{ key: string; content: string }[]>([]);
+  const [filterList, setFilterList] = useState<FilterItem[]>([]);
 
   const updateFilterList = () => {
     const { resource, search, filterBy } = form.getFieldsValue(true);
@@ -37,25 +44,80 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
     const [type, id] = resource.split('-');
     const transifyKeyMap = transifyMap?.[type as 'resource' | 'collection']?.[id];
 
-    const newFilterList: { key: string; content: string }[] = [];
-    Object.keys(transifyKeyMap)
-      .filter(key => {
-        if (search === '') {
-          return true;
-        }
-        // filter by content
-        if (filterBy === 'content') {
-          return transifyKeyMap[key].includes(search);
-        }
-        // filter by key
-        return key.includes(search);
-      })
-      .forEach(key => {
+    // Trim 空格并转小写
+    const searchTerm = (search || '').trim().toLowerCase();
+    const newFilterList: FilterItem[] = [];
+
+    Object.keys(transifyKeyMap).forEach(key => {
+      const content = transifyKeyMap[key];
+      
+      // 根据 filterBy 决定搜索目标
+      const searchTarget = filterBy === 'content' ? content : key;
+      const searchTargetLower = searchTarget.toLowerCase();
+
+      // 空搜索，显示所有
+      if (searchTerm === '') {
         newFilterList.push({
           key,
-          content: transifyKeyMap[key],
+          content,
+          matchType: 'contains',
+          matchIndex: 0,
         });
-      });
+        return;
+      }
+
+      // 精确匹配（完全相等）
+      if (searchTargetLower === searchTerm) {
+        newFilterList.push({
+          key,
+          content,
+          matchType: 'exact',
+          matchIndex: 0,
+        });
+        return;
+      }
+
+      // 前缀匹配
+      if (searchTargetLower.startsWith(searchTerm)) {
+        newFilterList.push({
+          key,
+          content,
+          matchType: 'prefix',
+          matchIndex: 0,
+        });
+        return;
+      }
+
+      // 包含匹配
+      const matchIndex = searchTargetLower.indexOf(searchTerm);
+      if (matchIndex !== -1) {
+        newFilterList.push({
+          key,
+          content,
+          matchType: 'contains',
+          matchIndex,
+        });
+      }
+    });
+
+    // 智能排序：精确 > 前缀 > 包含，同类型按匹配位置排序
+    newFilterList.sort((a, b) => {
+      const typeOrder = { exact: 0, prefix: 1, contains: 2 };
+      
+      // 按匹配类型排序
+      if (a.matchType !== b.matchType) {
+        return typeOrder[a.matchType] - typeOrder[b.matchType];
+      }
+      
+      // 同类型按匹配位置排序（越早出现越靠前）
+      if (a.matchIndex !== b.matchIndex) {
+        return a.matchIndex - b.matchIndex;
+      }
+      
+      // 位置相同按字母顺序排序
+      return a.key.localeCompare(b.key);
+    });
+
     setFilterList(newFilterList);
   };
 
@@ -126,5 +188,7 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
     form,
     filterList,
     options,
+    searchTerm: form.getFieldValue('search') || '', // 导出搜索词用于高亮
+    filterBy: form.getFieldValue('filterBy') || 'key', // 导出过滤类型
   };
 }

@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Input, Select, Form, FormProps } from 'antd';
+import { Input, Select, Form, FormProps, Radio } from 'antd';
 import { TransifyMapContext } from '../../context/MessageContext';
 import FilterList, { FilterListProps } from '../../components/sidebar/FilterList';
 import AddTransifyForm, { AddTransifyFormProps } from '../../components/sidebar/AddTransifyForm';
@@ -39,7 +39,7 @@ export default function SidebarSearch() {
     const relativePaths = Object.keys(translatorConfigMap);
     const newProjectOptions: Option[] = relativePaths.map(item => {
       const projectNameArr = item?.split('/') ?? [];
-      const projectName = projectNameArr.length >= 2 ? projectNameArr?.slice(-2)?.[0] : item;
+      const projectName = projectNameArr.length >= 2 ? projectNameArr?.slice(0, -1).join('/') : item;
       return {
         value: item,
         label: projectName
@@ -69,7 +69,7 @@ export default function SidebarSearch() {
 
 
   // Search logic
-  const { debouceUpdateFilterList, form, filterList, options } = useSearchTransify({
+  const { debouceUpdateFilterList, form, filterList, options, searchTerm, filterBy } = useSearchTransify({
     transifyMap,
     getTransify,
     currentTranslatorConfigPath,
@@ -122,6 +122,8 @@ export default function SidebarSearch() {
     filterList: filterList,
     loading: getTransifyLoading,
     resource: form.getFieldValue('resource'),
+    searchTerm: searchTerm,
+    filterBy: filterBy,
   };
 
   return (
@@ -156,14 +158,10 @@ export default function SidebarSearch() {
           </Select>
         </Form.Item>
         <Form.Item name="filterBy">
-          <Select placeholder="Filter By">
-            <Select.Option value="key" key="key">
-              Filter by key
-            </Select.Option>
-            <Select.Option value="content" key="content">
-              Filter by content
-            </Select.Option>
-          </Select>
+          <Radio.Group>
+            <Radio value="key">Filter by key</Radio>
+            <Radio value="content">Filter by content</Radio>
+          </Radio.Group>
         </Form.Item>
         <Form.Item name="search">
           <Input placeholder="Filter for input" />
