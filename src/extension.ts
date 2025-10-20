@@ -12,7 +12,7 @@ import { execCommand, getJiraIdFromCurrentBranch } from './utils/command';
 import { TsHoverProvider } from './providers/HoverProvider';
 
 export function activate(context: vscode.ExtensionContext) {
-  const credentialsManager = new CredentialsManager();
+  const credentialsManager = new CredentialsManager(context);
   const driveAuthenticator = new DriveAuthenticator(credentialsManager);
   const credentialsConfigurator = new CredentialsConfigurator(driveAuthenticator);
   const googleFileProvider = new GoogleDriveFileProvider(driveAuthenticator);

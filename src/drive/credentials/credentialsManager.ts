@@ -1,13 +1,18 @@
 import * as os from 'os';
+import * as vscode from 'vscode';
 import { KeytarCredentialsProvider } from './keytarCredentialsProvider';
 
 export const CREDENTIALS_JSON_SERVICE = 'Transify Google for VSCode - Credentials';
 export const TOKENS_JSON_SERVICE = 'Transify Google for VSCode - Token';
 
 export class CredentialsManager {
-  private credentialsProvider = new KeytarCredentialsProvider();
+  private credentialsProvider: KeytarCredentialsProvider;
 
-  changeProvider(provider: ICredentialsProvider): void {
+  constructor(context?: vscode.ExtensionContext) {
+    this.credentialsProvider = new KeytarCredentialsProvider(context);
+  }
+
+  changeProvider(provider: KeytarCredentialsProvider): void {
     this.credentialsProvider = provider;
   }
 

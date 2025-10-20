@@ -1,6 +1,6 @@
 out
 node_modules
 .vscode-test/
-*.vsix
+*-0.1.*.vsix
 .DS_Store
 .history
