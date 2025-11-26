@@ -10,7 +10,7 @@ export class KeytarCredentialsProvider implements ICredentialsProvider {
         this.detectKeytarAvailability();
         
         // 如果 keytar 不可用，使用 VSCode SecretStorage
-        if (!this.useVSCodeStorage && context) {
+        if (this.useVSCodeStorage && context) {
             this.secretStorage = context.secrets;
         }
     }
