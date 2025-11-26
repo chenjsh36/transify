@@ -6,8 +6,25 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
-- Initial release
+## [0.2.1] - 2025-11-26
+### Fixed
+- Fix Apple Silicon (M1/M2) compatibility issue with keytar
+- Auto-fallback to VSCode SecretStorage when keytar is unavailable
 
+## [0.1.10] - 2025-10-16
+### Added
+- Batch JSON import mode for adding multiple translation keys at once
+  - Support up to 50 keys per batch
+  - Real-time JSON validation with detailed error messages
+  - Auto-detect existing keys for smart add/update
+- Enhanced search functionality
+  - Case-insensitive search matching
+  - Intelligent result sorting (exact > prefix > contains)
+  - Keyword highlighting with yellow background
+  - Detailed match statistics display
+- UI improvements
+  - Change "Filter By" from Select dropdown to Radio buttons
+  - Optimize project selector to display full relative path
 
 ## [0.1.9] - 2023-02-10
 ### Added
