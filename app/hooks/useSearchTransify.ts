@@ -135,13 +135,13 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
     const newOptions: Option[] = [];
     Object.keys(resource).forEach((id: string) => {
       newOptions.push({
-        label: `Resource - ${id}`,
+        label: `Resource: ${id}`,
         value: `resource-${id}`,
       });
     });
     Object.keys(collection).forEach((id: string) => {
       newOptions.push({
-        label: `Collection - ${id}`,
+        label: `Collection: ${id}`,
         value: `collection-${id}`,
       });
     });

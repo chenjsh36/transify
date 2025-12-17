@@ -55,6 +55,7 @@ export default function SidebarSearch() {
   }, [currentTranslatorConfigPath, projectSelectForm]);
 
   const projectSelectFormProps: FormProps = {
+    size: 'small',
     form: projectSelectForm,
     name: 'projectSelectForm',
     layout: 'vertical',
@@ -84,6 +85,7 @@ export default function SidebarSearch() {
   }, [keyPrefix, form]);
 
   const searchFormProps: FormProps = {
+    size: 'small',
     form,
     name: 'searchForm',
     layout: 'vertical',
@@ -136,7 +138,7 @@ export default function SidebarSearch() {
                 {projectOptions.map(item => {
                   return (
                     <Select.Option value={item.value} key={item.value}>
-                      {item.label}
+                      Project: {item.label}
                     </Select.Option>
                   );
                 })}
@@ -157,6 +159,7 @@ export default function SidebarSearch() {
             })}
           </Select>
         </Form.Item>
+        <AddTransifyForm {...addTransifyFormProps} />
         <Form.Item name="filterBy">
           <Radio.Group>
             <Radio value="key">Filter by key</Radio>
@@ -167,7 +170,6 @@ export default function SidebarSearch() {
           <Input placeholder="Filter for input" />
         </Form.Item>
       </Form>
-      <AddTransifyForm {...addTransifyFormProps} />
       <FilterList {...filterListProps} />
     </div>
   );

@@ -58,6 +58,7 @@ export interface GetSettingConfigDoneMessage extends Message {
     token?: string;
     keyPrefix?: string;
     spreadsheetId?: string;
+    resourceProjectMap?: Record<string, string>;
   }
 }
 

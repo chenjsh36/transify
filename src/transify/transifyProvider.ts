@@ -526,7 +526,7 @@ export class TransifyProvider {
       }
     } catch (e: any) {
       errorMessage = e?.message || `Get resource [${resource}] transify keys failed.`;
-      vscode.window.showErrorMessage(`Get transify keys failed: ${errorMessage}`);
+      vscode.window.showErrorMessage(`Failed to get transify keys from resource [${resource}]: ${errorMessage}`);
     }
     return {
       success,

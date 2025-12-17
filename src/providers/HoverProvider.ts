@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { TransifyProvider } from '../transify/transifyProvider';
+import { getTransifyResourceUrl } from '../utils/configuration';
 
 export class TsHoverProvider implements vscode.HoverProvider {
   constructor(public transifyProvider: TransifyProvider) {}
@@ -26,8 +27,10 @@ export class TsHoverProvider implements vscode.HoverProvider {
       if (!exist) {
         return null;
       }
-      const resourceUrl = targetResourceType === 'resource' ? `https://transify.sea.com/resources/${targetResourceId}` : `https://tsp.i.seller.shopee.io/collection/detail/${targetResourceId}`;
-      return new vscode.Hover(new vscode.MarkdownString(`**${transifyKey}**\n\n${targetTranslation}\n\nfrom [${targetResourceType}-${targetResourceId}](${resourceUrl})`));
+      const resourceUrl = targetResourceType === 'resource' 
+        ? getTransifyResourceUrl(targetResourceId)
+        : `https://tsp.i.seller.shopee.io/collection/detail/${targetResourceId}`;
+      return new vscode.Hover(new vscode.MarkdownString(`**${transifyKey}**\n\n\`\`\`${targetTranslation}\`\`\`\n\nfrom [${targetResourceType}-${targetResourceId}](${resourceUrl})`));
   }
 }
 

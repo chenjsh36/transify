@@ -13,6 +13,7 @@ import {
 import Sync2GoogleSheet from '../Sync2GoogleSheet';
 import { useSettingConfig } from '../../../hooks/useSettingConfig';
 import { TransifyMapContext } from '../../../context/MessageContext';
+import './styles.less';
 
 const { TextArea, Search } = Input;
 
@@ -60,6 +61,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
 
   const [jiraLoading, setJiraLoading] = useState<boolean>(false);
   const [branchName, setBranchName] = useState<string>('');
+  const [jiraId, setJiraId] = useState<string>('');
   
   const [keyExist, setKeyExist] = useState<boolean>(false);
   
@@ -230,7 +232,6 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
         if (res.success) {
           newJiraId = res?.jiraId;
           newBranchName = res?.branchName;
-          // setJIraId(res?.jiraId);
         }
       } catch (e) {
         console.error('err:', e);
@@ -238,6 +239,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
   
       setJiraLoading(false);
       setBranchName(newBranchName);
+      setJiraId(newJiraId);
       addForm.setFieldsValue({
         sheetTitle: newJiraId,
       });
@@ -349,17 +351,19 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           <PlusOutlined /> Add Key
         </Button>
       ) : (
-        <Form {...addFormProps}>
-          <Form.Item name="transifyKeyType" initialValue={TransifyKeyTypeEnum.Normal}>
-            <Radio.Group>
-              <Radio value={TransifyKeyTypeEnum.Normal}>Normal</Radio>
-              <Radio value={TransifyKeyTypeEnum.Plural}>Plural</Radio>
-              <Radio value={TransifyKeyTypeEnum.Batch}>Batch JSON</Radio>
-              <Radio value={TransifyKeyTypeEnum.Area} disabled>
-                Area
-              </Radio>
-            </Radio.Group>
-          </Form.Item>
+        <div className="add-transify-form-container">
+          <Form {...addFormProps}>
+            <Form.Item name="transifyKeyType" initialValue={TransifyKeyTypeEnum.Normal}>
+              <Radio.Group>
+                <Radio value={TransifyKeyTypeEnum.Normal}>Single Key</Radio>
+                <Radio value={TransifyKeyTypeEnum.Plural}>Plural Key</Radio>
+                <Radio value={TransifyKeyTypeEnum.Batch}>Batch Keys</Radio>
+                {/* TODO: create area mode */}
+                {/* <Radio value={TransifyKeyTypeEnum.Area} disabled>
+                  Area
+                </Radio> */}
+              </Radio.Group>
+            </Form.Item>
           {/* Normal 和 Plural 模式下显示 */}
           <Form.Item
             noStyle
@@ -450,7 +454,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
             }}
           >
             {({ getFieldValue }) => {
-              if (getFieldValue('transifyKeyType') === TransifyKeyTypeEnum.Normal) {
+              if (getFieldValue('transifyKeyType') !== TransifyKeyTypeEnum.Plural) {
                 return null;
               }
               return (
@@ -496,7 +500,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
             }}
           </Form.Item>
           <Form.Item name="sync2GoogleSheet" valuePropName="checked" initialValue={true}>
-            <Sync2GoogleSheet branchName={branchName} spreadsheetId={settingConfig.spreadsheetId}/>
+            <Sync2GoogleSheet branchName={branchName} spreadsheetId={settingConfig.spreadsheetId} jiraId={jiraId}/>
           </Form.Item>
           <Form.Item
             noStyle
@@ -584,7 +588,8 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               );
             }}
           </Form.Item>
-        </Form>
+          </Form>
+        </div>
       )}
     </div>
   );

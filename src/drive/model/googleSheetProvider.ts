@@ -2,6 +2,7 @@ import * as os from 'os';
 import { google, sheets_v4 } from 'googleapis';
 import { window } from 'vscode';
 import { TransifyKeyMap } from '../../apis/transify';
+import { getTransifyResourceUrl } from '../../utils/configuration';
 
 import { DriveAuthenticator } from '../../auth/driveAuthenticator';
 
@@ -425,7 +426,7 @@ export class GoogleSheetProvider {
     }
 
     // 3. calc new transify key infos
-    const resourceUrl = `https://transify.sea.com/resources/${resource}`;
+    const resourceUrl = getTransifyResourceUrl(resource);
     const values: string[][] = [];
     const date = new Date().toLocaleString();
     const username = os.userInfo().username;

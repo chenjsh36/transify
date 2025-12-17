@@ -36,16 +36,18 @@ export const App = () => {
   return (
     <Router initialEntries={['/sidebar/search', '/sidebar/add']}>
       <div id="transify-layout">
-        <Space align="center" style={{marginBottom: '8px'}}>
-          <Button
+        <div
+        style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '16px' }}
+        >
+         <Button
             onClick={handleReloadWebview}
             icon={<ReloadOutlined />}
-            style={{ width: '120px' }}
+            style={{ width: '100px' }}
           >
             Reload
           </Button>
           <Select
-            style={{ width: 100 }}
+            style={{ flex: 1 }}
             defaultValue={LanguageCodeList[0]}
             onChange={handleLangChange}
           >
@@ -53,13 +55,13 @@ export const App = () => {
               LanguageCodeList.map((lang: string) => {
                 return (
                   <Select.Option value={lang} key={lang}>
-                    {lang}
+                    Lang: {lang}
                   </Select.Option>
                 );
               })
             }
           </Select>
-        </Space>
+        </div>
         {initError && <Alert message={initError} type="warning" style={{ marginBottom: '8px' }} showIcon />}
         <TransifyMapContext.Provider
           value={{

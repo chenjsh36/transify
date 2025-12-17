@@ -11,6 +11,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
     token: '',
     keyPrefix: '',
     spreadsheetId: '',
+    resourceProjectMap: {},
   });
 
 
@@ -22,6 +23,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
     let newToken = '';
     let newKeyPrefix = '';
     let newSpreadsheetId = '';
+    let newResourceProjectMap: Record<string, string> = {};
     try {
       const res = await postMessage<ReqGetSettingConfigMessage>({
         type: "MSG_REQ_GET_SETTING_CONFIG"
@@ -30,6 +32,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
         newToken = res?.token;
         newKeyPrefix = res?.keyPrefix;
         newSpreadsheetId = res?.spreadsheetId;
+        newResourceProjectMap = res?.resourceProjectMap || {};
       }
     } catch (e) {
       console.error('err:', e);
@@ -38,6 +41,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
       token: newToken,
       keyPrefix: newKeyPrefix,
       spreadsheetId: newSpreadsheetId,
+      resourceProjectMap: newResourceProjectMap,
     });
   };
 

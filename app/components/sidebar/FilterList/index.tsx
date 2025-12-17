@@ -4,6 +4,8 @@ import { List, Spin, Radio, RadioChangeEvent, Table, Button } from 'antd';
 import { useSize } from 'ahooks';
 import { FilterItem } from '../../../hooks/useSearchTransify';
 import HighlightText from '../../common/HighlightText';
+import { useSettingConfig } from '../../../hooks/useSettingConfig';
+import { getTransifyResourceUrl } from '../../../utils';
 import './styles.less';
 
 export interface FilterListProps {
@@ -26,6 +28,7 @@ export default function FilterList(props: FilterListProps) {
     type: 'resource',
     resourceId: '',
   });
+  const { settingConfig } = useSettingConfig({});
 
   const listSize = useSize(document.querySelector('.filter-list-spin'));
   useEffect(() => {
@@ -67,7 +70,7 @@ export default function FilterList(props: FilterListProps) {
         }
         const href =
           type === 'resource'
-            ? `https://transify.sea.com/resources/${resourceId}`
+            ? getTransifyResourceUrl(resourceId, settingConfig.resourceProjectMap)
             : `https://tsp.i.seller.shopee.io/collection/detail/${resourceId}`;
         const label = type === 'resource' ? `Resource-${resourceId}` : `Collection-${resourceId}`;
         return (

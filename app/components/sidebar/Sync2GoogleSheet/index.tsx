@@ -6,20 +6,18 @@ import './styles.less';
 interface Sync2GoogleSheetProps extends CheckboxProps {
   branchName: string;
   spreadsheetId?: string;
+  jiraId?: string;
 }
 
 export default function Sync2GoogleSheet(props: Sync2GoogleSheetProps) {
-  const { branchName, spreadsheetId, ...checkboxProps } = props;
+  const { branchName, spreadsheetId, jiraId, ...checkboxProps } = props;
+  const sheetLink = getSheetLink({sheetId: spreadsheetId ?? '', gid: jiraId ?? '' });
   return (
     <div className="sync-google-cheet">
-      <Checkbox {...checkboxProps}>Sync to Goggle Sheet</Checkbox>
-      {branchName && <div className="branch-name">current project branch: {branchName}</div>}
+      <Checkbox {...checkboxProps}>Update Transify Keys to Goggle Sheet</Checkbox>
+      {branchName && <div className="branch-name">Current branch: <strong>{branchName}</strong></div>}
       {spreadsheetId && <div className="branch-name">
-        
-        <span>
-        open
-        </span>
-        <a href={getSheetLink({sheetId: spreadsheetId })}> sheet link</a>  
+        <a href={sheetLink}>Click me to open Google Sheet</a>  
       </div>}
     </div>
   );
