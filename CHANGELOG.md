@@ -6,6 +6,41 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+## [0.2.2] - 2025-12-17
+### Added
+- Resource-project mapping configuration (`transify.resourceProjectMap`)
+  - Map resource IDs to project names for correct URL generation
+  - Support new URL format: `/projects/{project}/resources/{resourceId}`
+  - Fallback to old URL format when project not configured
+- Fallback initialization using `resourceProjectMap` when translator config not found
+- Auto-initialize webview panel when opened via command
+- Extract sheetId from jiraId for Google Sheet navigation
+  - Parse jiraId format (e.g., "SPML-1234" → 1234) for gid parameter
+  - Generate Google Sheet links with proper sheet navigation
+
+### Changed
+- Update all resource URLs to support project parameter
+  - HoverProvider: Use new URL format with project mapping
+  - FilterList: Use new URL format with project mapping
+  - GoogleSheetProvider: Use new URL format with project mapping
+- Improve Google Sheet link generation
+  - Rename parameters: `sheetId` → `spreadsheetId`, `gid` → `sheetTitle`
+  - Extract numeric ID from jiraId for sheet navigation
+  - Add `target="_blank"` to external links
+- Improve git branch detection with fallback logic
+  - Try `${workspacePath}/${projectPath}` first
+  - Fallback to `${workspacePath}` if first attempt fails
+  - Better error messages with all attempted paths
+- Update form labels for better clarity
+  - "Normal" → "Single Key"
+  - "Plural" → "Plural Key"
+  - "Batch JSON" → "Batch Keys"
+- Add form border styling for better visual separation
+
+### Fixed
+- Fix webview panel not opening when called via command before manual activation
+- Fix Google Sheet link generation to use correct gid parameter from jiraId
+
 ## [0.2.1] - 2025-11-26
 ### Fixed
 - Fix Apple Silicon (M1/M2) compatibility issue with keytar
