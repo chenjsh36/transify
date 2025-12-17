@@ -42,9 +42,54 @@ export class TransifySider implements vscode.WebviewViewProvider {
   /**
    * 展示添加 Transify 的面板，并提供当前用户选择的文本作为 key
    */
-  public showAddTransifyView(selectedText: string = '') {
+  public async showAddTransifyView(selectedText: string = '') {
+    let wasInitialized = false;
+    
+    // 如果 webview 还未初始化，先显示它来触发初始化
+    if (!this._view) {
+      // 尝试使用多个可能的命令格式来显示 view
+      const possibleCommands = [
+        `workbench.view.extension.${TransifySider.viewType}`,
+        `workbench.action.view.extension.${TransifySider.viewType}`,
+        `${TransifySider.viewType}.focus`,
+      ];
+      
+      let commandExecuted = false;
+      for (const command of possibleCommands) {
+        try {
+          await vscode.commands.executeCommand(command);
+          commandExecuted = true;
+          break;
+        } catch (e) {
+          // 继续尝试下一个命令
+        }
+      }
+      
+      if (!commandExecuted) {
+        // 如果所有命令都失败，尝试直接显示 view（如果已注册）
+        // 这会在用户下次打开 view 时触发 resolveWebviewView
+        console.warn('Could not find command to show view, view will be initialized when user opens it manually');
+      }
+      
+      // 等待 webview 初始化（最多等待 1.5 秒）
+      let retries = 0;
+      const maxRetries = 15;
+      while (!this._view && retries < maxRetries) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        retries++;
+      }
+      wasInitialized = retries > 0 && retries < maxRetries;
+    }
+
     if (this._view) {
+      // 确保 webview 可见
       this._view.show?.(true);
+      
+      // 如果 webview 刚刚初始化，等待一下确保 HTML 已加载
+      if (wasInitialized) {
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+      
       const message: ShowTransifyViewMessage = {
         type: 'MSG_SHOW_TRANSIFY_VIEW',
         payload: {
@@ -54,7 +99,10 @@ export class TransifySider implements vscode.WebviewViewProvider {
       };
       this?._view?.webview?.postMessage(message);
     } else {
-      console.error('showAddTransifyView failed, "this._view" not init yet!');
+      console.error('showAddTransifyView failed, "this._view" not init yet after retries!');
+      vscode.window.showWarningMessage(
+        'Transify panel is not ready yet. Please open it manually from the Activity Bar first, then try the command again.'
+      );
     }
   }
 

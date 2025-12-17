@@ -356,8 +356,8 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
             <Form.Item name="transifyKeyType" initialValue={TransifyKeyTypeEnum.Normal}>
               <Radio.Group>
                 <Radio value={TransifyKeyTypeEnum.Normal}>Single Key</Radio>
-                <Radio value={TransifyKeyTypeEnum.Plural}>Plural Key</Radio>
                 <Radio value={TransifyKeyTypeEnum.Batch}>Batch Keys</Radio>
+                <Radio value={TransifyKeyTypeEnum.Plural}>Plural Key</Radio>
                 {/* TODO: create area mode */}
                 {/* <Radio value={TransifyKeyTypeEnum.Area} disabled>
                   Area
@@ -373,7 +373,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
           >
             {({ getFieldValue }) => {
               const keyType = getFieldValue('transifyKeyType');
-              if (keyType === TransifyKeyTypeEnum.Batch) {
+              if (keyType !== TransifyKeyTypeEnum.Normal && keyType !== TransifyKeyTypeEnum.Plural) {
                 return null;
               }
               return (
@@ -390,7 +390,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
                     name="transifyContent"
                     rules={[{ required: true, message: 'Please input transify content' }]}
                   >
-                    <TextArea rows={4} placeholder="New Transify content" />
+                    <TextArea rows={4} placeholder="New Transify content" onChange={(e) => checkKeyExist(getFieldValue('transifyKey') || '')}/>
                   </Form.Item>
                 </>
               );

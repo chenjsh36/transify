@@ -9,7 +9,7 @@ import {
 } from '../apis/transify';
 import { reqGetCollectionsAndResouces, ReqGetCollectionsAndResoucesResponse } from '../apis/tsp';
 import * as utils from '../utils';
-import { getKeyPrefixFromSetting } from '../utils/configuration';
+import { getKeyPrefixFromSetting, getResourceProjectMap } from '../utils/configuration';
 
 export interface TransifyMap {
   resource: {
@@ -393,6 +393,26 @@ export class TransifyProvider {
         this.translatorConfigMap = translatorConfigMap;
         return Promise.resolve();
       }
+      // 如果找不到配置文件，尝试使用 resourceProjectMap 作为兜底配置
+      const resourceProjectMap = getResourceProjectMap();
+      const fallbackResources = Object.keys(resourceProjectMap);
+      
+      if (fallbackResources.length > 0) {
+        // 使用 resourceProjectMap 中的 resource IDs 作为兜底配置
+        this.currentTranslatorConfig = {
+          resources: fallbackResources,
+          collections: [],
+          lazyCollections: [],
+          lazyResources: [],
+        };
+        this.currentTranslatorConfigPath = 'fallback-from-resourceProjectMap';
+        translatorConfigMap[this.currentTranslatorConfigPath] = this.currentTranslatorConfig;
+        this.translatorConfigMap = translatorConfigMap;
+        console.log(`Using resourceProjectMap as fallback config with ${fallbackResources.length} resources`);
+        return Promise.resolve();
+      }
+      
+      // 如果 resourceProjectMap 也为空，返回空配置
       this.currentTranslatorConfig = {
         resources: [],
         collections: [],
