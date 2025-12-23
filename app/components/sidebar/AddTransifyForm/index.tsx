@@ -566,17 +566,21 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
                   <Space>
                     <Button
                       type="primary"
-                      htmlType="submit"
                       disabled={type !== 'resource' || !!keyExist}
                       loading={addLoading}
+                      onClick={() => {
+                        addForm.submit();
+                      }}
                     >
                       Add Key
                     </Button>
                     <Button
                       type="primary"
-                      htmlType="submit"
                       disabled={type !== 'resource' || !keyExist}
                       loading={addLoading}
+                      onClick={() => {
+                        addForm.submit();
+                      }}
                     >
                       Update Key
                     </Button>
