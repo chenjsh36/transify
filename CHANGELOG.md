@@ -6,6 +6,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+## [0.2.3] - 2025-12-23
+### Fixed
+- Fix white screen issue when clicking Add Key or Update Key buttons
+
 ## [0.2.2] - 2025-12-17
 ### Added
 - Resource-project mapping configuration (`transify.resourceProjectMap`)
