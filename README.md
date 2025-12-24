@@ -7,7 +7,7 @@
 
 Transify is a comprehensive translation management extension for Visual Studio Code that empowers developers to efficiently query, create, and organize translations without leaving their IDE. Built specifically for Shopee's multilingual development workflow, it seamlessly integrates with the Transify platform and Google Sheets.
 
-![Transify Extension](https://img.sp.mms.shopee.sg/sg-11134299-22080-wdqob67r1jgv67)
+![Transify Extension](./docs/images/0.2.3/transify_plugin_cover.jpg)
 
 ---
 
@@ -94,6 +94,8 @@ For detailed installation and configuration instructions, see the [official docu
 3. Enter the key name and translation content
 4. Click **Add Key** or **Update Key** (if key exists)
 
+![Add Single Key](./docs/images/0.2.3/add_single_key.png)
+
 #### Batch Import
 1. Click **Add Key** button
 2. Select "Batch Keys" mode
@@ -107,6 +109,8 @@ For detailed installation and configuration instructions, see the [official docu
 4. The extension validates your JSON in real-time
 5. Click **Add Keys** to import (up to 50 keys per batch)
 
+![Add Batch Keys](./docs/images/0.2.3/add_batch_keys.png)
+
 #### Plural Keys
 1. Select "Plural Key" mode
 2. Enter the base key name
@@ -119,6 +123,8 @@ Simply hover over any translation key in your code to see:
 - The translation content
 - The resource it belongs to
 - A link to open it in Transify platform
+
+![Hover to Show Translation](./docs/images/0.2.3/hover_to_show_translation.jpeg)
 
 ### Syncing to Google Sheets
 
@@ -144,10 +150,15 @@ Simply hover over any translation key in your code to see:
 ## 🎨 Screenshots
 
 ### Search Interface
-![Search Interface](https://img.sp.mms.shopee.sg/sg-11134299-22080-wdqob67r1jgv67)
+
+#### Search by Key
+![Search by Key](./docs/images/0.2.3/search_by_key.png)
+
+#### Search by Translation Content
+![Search by Translation](./docs/images/0.2.3/search_by_translation.png)
 
 ### Google Sheets Sync
-![Google Sheets Sync](https://img.sp.mms.shopee.sg/sg-11134299-22080-9yqo1u8o1jgvbd)
+![Google Sheets Sync](./docs/images/0.2.3/auto_async_to_goggle_sheet.jpeg)
 
 ---
 
@@ -207,7 +218,7 @@ See [LICENSE](./LICENSE) file for details.
 
 Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开发者无需离开 IDE 即可高效查询、创建和组织翻译内容。专为 Shopee 的多语言开发工作流打造，与 Transify 平台和 Google Sheets 无缝集成。
 
-![Transify Extension](https://img.sp.mms.shopee.sg/sg-11134299-22080-wdqob67r1jgv67)
+![Transify Extension](./docs/images/0.2.3/transify_plugin_cover.jpg)
 
 ---
 
@@ -294,6 +305,8 @@ Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开
 3. 输入键名和翻译内容
 4. 点击 **Add Key** 或 **Update Key**（如果键已存在）
 
+![添加单个键](./docs/images/0.2.3/add_single_key.png)
+
 #### 批量导入
 1. 点击 **Add Key** 按钮
 2. 选择 "Batch Keys" 模式
@@ -307,6 +320,8 @@ Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开
 4. 扩展会实时验证您的 JSON
 5. 点击 **Add Keys** 导入（每批最多 50 个键）
 
+![批量添加键](./docs/images/0.2.3/add_batch_keys.png)
+
 #### 复数键
 1. 选择 "Plural Key" 模式
 2. 输入基础键名
@@ -319,6 +334,8 @@ Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开
 - 翻译内容
 - 所属资源
 - 在 Transify 平台中打开的链接
+
+![悬停显示翻译](./docs/images/0.2.3/hover_to_show_translation.jpeg)
 
 ### 同步到 Google Sheets
 
@@ -344,10 +361,15 @@ Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开
 ## 🎨 截图
 
 ### 搜索界面
-![Search Interface](https://img.sp.mms.shopee.sg/sg-11134299-22080-wdqob67r1jgv67)
+
+#### 按键名搜索
+![按键名搜索](./docs/images/0.2.3/search_by_key.png)
+
+#### 按翻译内容搜索
+![按翻译内容搜索](./docs/images/0.2.3/search_by_translation.png)
 
 ### Google Sheets 同步
-![Google Sheets Sync](https://img.sp.mms.shopee.sg/sg-11134299-22080-9yqo1u8o1jgvbd)
+![Google Sheets 同步](./docs/images/0.2.3/auto_async_to_goggle_sheet.jpeg)
 
 ---
 
