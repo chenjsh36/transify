@@ -21,6 +21,15 @@ import { TransifyProvider } from '../../transify/transifyProvider';
 import { GoogleSheetProvider } from '../../drive/model/googleSheetProvider';
 import { DriveExtensionSettings } from '../../driveExtensionSettings';
 import { getJiraIdFromCurrentBranch } from '../../utils/command';
+import { CredentialsConfigurator } from '../../credentialsConfigurator';
+import {
+  ReqCheckGoogleCredentialsMessage,
+  ReqConfigureGoogleCredentialsMessage,
+} from '../../types/messageFromWebview';
+import {
+  CheckGoogleCredentialsDoneMessage,
+  ConfigureGoogleCredentialsDoneMessage,
+} from '../../types/messageFromExt';
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
@@ -34,7 +43,8 @@ export class TransifySider implements vscode.WebviewViewProvider {
   constructor(
     private readonly extensionUri: vscode.Uri,
     public transifyProvider: TransifyProvider,
-    public googleSheetProvider: GoogleSheetProvider
+    public googleSheetProvider: GoogleSheetProvider,
+    public credentialsConfigurator?: CredentialsConfigurator
   ) {
     this._extensionUri = extensionUri;
   }
@@ -220,6 +230,84 @@ export class TransifySider implements vscode.WebviewViewProvider {
     this?._view?.webview?.postMessage(message);
   }
 
+  public async msgReqCheckGoogleCredentials(data: ReqCheckGoogleCredentialsMessage) {
+    if (!this.credentialsConfigurator) {
+      const message: CheckGoogleCredentialsDoneMessage = {
+        type: 'MSG_CHECK_GOOGLE_CREDENTIALS_DONE',
+        payload: {
+          success: false,
+          errorMessage: 'Credentials configurator not available',
+          configured: false,
+        },
+        reqId: data.reqId,
+      };
+      this._view?.webview.postMessage(message);
+      return;
+    }
+
+    try {
+      await this.credentialsConfigurator.authenticator.checkCredentialsConfigured();
+      const message: CheckGoogleCredentialsDoneMessage = {
+        type: 'MSG_CHECK_GOOGLE_CREDENTIALS_DONE',
+        payload: {
+          success: true,
+          configured: true,
+        },
+        reqId: data.reqId,
+      };
+      this._view?.webview.postMessage(message);
+    } catch (error) {
+      const message: CheckGoogleCredentialsDoneMessage = {
+        type: 'MSG_CHECK_GOOGLE_CREDENTIALS_DONE',
+        payload: {
+          success: true,
+          configured: false,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+        reqId: data.reqId,
+      };
+      this._view?.webview.postMessage(message);
+    }
+  }
+
+  public async msgReqConfigureGoogleCredentials(data: ReqConfigureGoogleCredentialsMessage) {
+    if (!this.credentialsConfigurator) {
+      const message: ConfigureGoogleCredentialsDoneMessage = {
+        type: 'MSG_CONFIGURE_GOOGLE_CREDENTIALS_DONE',
+        payload: {
+          success: false,
+          errorMessage: 'Credentials configurator not available',
+        },
+        reqId: data.reqId,
+      };
+      this._view?.webview.postMessage(message);
+      return;
+    }
+
+    try {
+      await this.credentialsConfigurator.configureCredentials();
+      const message: ConfigureGoogleCredentialsDoneMessage = {
+        type: 'MSG_CONFIGURE_GOOGLE_CREDENTIALS_DONE',
+        payload: {
+          success: true,
+          errorMessage: '',
+        },
+        reqId: data.reqId,
+      };
+      this._view?.webview.postMessage(message);
+    } catch (error) {
+      const message: ConfigureGoogleCredentialsDoneMessage = {
+        type: 'MSG_CONFIGURE_GOOGLE_CREDENTIALS_DONE',
+        payload: {
+          success: false,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        },
+        reqId: data.reqId,
+      };
+      this._view?.webview.postMessage(message);
+    }
+  }
+
   public async msgReqGetSettingConfig(data: ReqGetSettingConfigMessage) {
     const { reqId } = data;
     const settingConfig = await this.driveExtensionSettings.getSettingConfig();
@@ -294,6 +382,15 @@ export class TransifySider implements vscode.WebviewViewProvider {
           break;
         case MsgFromWebview.MSG_REQ_UPDATE_TRANSLATOR_CONFIG:
           this.msgReqUpdateTranslatorConfig(data);
+          break;
+        case MsgFromWebview.MSG_REQ_OPEN_SETTINGS:
+          vscode.commands.executeCommand('workbench.action.openSettingsJson');
+          break;
+        case MsgFromWebview.MSG_REQ_CHECK_GOOGLE_CREDENTIALS:
+          this.msgReqCheckGoogleCredentials(data);
+          break;
+        case MsgFromWebview.MSG_REQ_CONFIGURE_GOOGLE_CREDENTIALS:
+          this.msgReqConfigureGoogleCredentials(data);
           break;
         // case 'colorSelected': {
         //   vscode.window.activeTextEditor?.insertSnippet(new vscode.SnippetString(`#${data.value}`));

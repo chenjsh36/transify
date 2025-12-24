@@ -5,7 +5,9 @@ export type MessageType =
   | 'MSG_ADD_TRANSIFY_DONE'
   | 'MSG_GET_JIRA_ID_DONE'
   | 'MSG_GET_SETTING_CONFIG_DONE'
-  | 'MSG_UPDATE_TRANSLATOR_CONFIG_DONE';
+  | 'MSG_UPDATE_TRANSLATOR_CONFIG_DONE'
+  | 'MSG_CHECK_GOOGLE_CREDENTIALS_DONE'
+  | 'MSG_CONFIGURE_GOOGLE_CREDENTIALS_DONE';
 
 export interface Message {
   type: MessageType;
@@ -70,5 +72,22 @@ export interface UpdateTranslatorConfigDoneMessage extends Message {
     transifyMap?: TransifyMap;
     keyPrefix?: string;
     currentTranslatorConfigPath?: string;
+  }
+}
+
+export interface CheckGoogleCredentialsDoneMessage extends Message {
+  type: 'MSG_CHECK_GOOGLE_CREDENTIALS_DONE';
+  payload: {
+    success: boolean;
+    errorMessage?: string;
+    configured: boolean;
+  }
+}
+
+export interface ConfigureGoogleCredentialsDoneMessage extends Message {
+  type: 'MSG_CONFIGURE_GOOGLE_CREDENTIALS_DONE';
+  payload: {
+    success: boolean;
+    errorMessage?: string;
   }
 }

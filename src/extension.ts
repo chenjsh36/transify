@@ -22,7 +22,8 @@ export function activate(context: vscode.ExtensionContext) {
   const siderBarProvider = new TransifySider(
     context.extensionUri,
     transifyProvider,
-    googleSheetProvider
+    googleSheetProvider,
+    credentialsConfigurator
   );
   const tsHoverProvider = new TsHoverProvider(transifyProvider);
 
@@ -94,7 +95,8 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
-  credentialsConfigurator.checkCredentialsConfigured();
+  // Removed automatic credentials check on startup
+  // Credentials will be checked when user enables Google Sheet sync
 }
 
 // this method is called when your extension is deactivated

@@ -7,7 +7,10 @@ export type MessageType =
   | 'MSG_REQ_RELOAD'
   | 'MSG_REQ_GET_JIRA_ID'
   | 'MSG_REQ_GET_SETTING_CONFIG'
-  | 'MSG_REQ_UPDATE_TRANSLATOR_CONFIG';
+  | 'MSG_REQ_UPDATE_TRANSLATOR_CONFIG'
+  | 'MSG_REQ_OPEN_SETTINGS'
+  | 'MSG_REQ_CHECK_GOOGLE_CREDENTIALS'
+  | 'MSG_REQ_CONFIGURE_GOOGLE_CREDENTIALS';
 
 export interface Message {
   type: MessageType;
@@ -58,4 +61,16 @@ export interface ReqUpdateTranslatorConfigMessage extends Message {
   payload: {
     currentTranslatorConfigPath: string;
   }
+}
+
+export interface ReqOpenSettingsMessage extends Message {
+  type: 'MSG_REQ_OPEN_SETTINGS';
+}
+
+export interface ReqCheckGoogleCredentialsMessage extends Message {
+  type: 'MSG_REQ_CHECK_GOOGLE_CREDENTIALS';
+}
+
+export interface ReqConfigureGoogleCredentialsMessage extends Message {
+  type: 'MSG_REQ_CONFIGURE_GOOGLE_CREDENTIALS';
 }

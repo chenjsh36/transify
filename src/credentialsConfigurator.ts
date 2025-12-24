@@ -5,7 +5,7 @@ import { window } from 'vscode';
 export class CredentialsConfigurator {
   private settings = new DriveExtensionSettings();
 
-  constructor(private authenticator: DriveAuthenticator) {}
+  constructor(public authenticator: DriveAuthenticator) {}
 
   checkCredentialsConfigured(): void {
     if (this.settings.isAlertMissingCredentials()) {
@@ -36,27 +36,37 @@ export class CredentialsConfigurator {
     }
   }
 
-  configureCredentials(): void {
+  configureCredentials(): Promise<void> {
     window.showInformationMessage(
       'Please select the credentials file previously generated from your Google API Console.'
     );
-    window
-      .showOpenDialog({
-        filters: {
-          'Google credentials (*.json)': ['json'],
-        },
-      })
-      .then(files => {
-        if (files && files.length > 0) {
-          const selectedCredentialsFile = files[0].fsPath;
-          this.authenticator
-            .storeApiCredentials(selectedCredentialsFile)
-            .then(() => window.showInformationMessage('Credentials successfully stored!'))
-            .catch(err => window.showErrorMessage(err));
-        } else {
-          window.showWarningMessage(`'Configure credentials' operation canceled by user.`);
-        }
-      });
+
+    return new Promise((resolve, reject) => {
+      window
+        .showOpenDialog({
+          filters: {
+            'Google credentials (*.json)': ['json'],
+          },
+        })
+        .then(files => {
+          if (files && files.length > 0) {
+            const selectedCredentialsFile = files[0].fsPath;
+            return this.authenticator
+              .storeApiCredentials(selectedCredentialsFile)
+              .then(() => {
+                window.showInformationMessage('Credentials successfully stored!');
+                resolve();
+              })
+              .catch(err => {
+                window.showErrorMessage(err);
+                reject(err);
+              });
+          } else {
+            window.showWarningMessage(`'Configure credentials' operation canceled by user.`);
+            reject(new Error('Configure credentials operation canceled by user.'));
+          }
+        })
+    });
   }
 
   clearCredentialsAndToken(): void {
