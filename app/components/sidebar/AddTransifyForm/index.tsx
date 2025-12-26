@@ -546,9 +546,11 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
                     <Space>
                       <Button
                         type="primary"
-                        htmlType="submit"
                         disabled={type !== 'resource' || !batchJsonValid}
                         loading={addLoading}
+                        onClick={() => {
+                          addForm.submit();
+                        }}
                       >
                         {batchHasExistingKeys ? 'Add/Update Keys' : 'Add Keys'}
                       </Button>
