@@ -5,6 +5,29 @@ All notable changes to the "transify" extension will be documented in this file.
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
 ## [Unreleased]
+## [0.2.5] - 2025-12-26
+### Added
+- Update Readme asset url
+
+## [0.2.4] - 2025-12-24
+### Added
+- Google credentials check in Sync2GoogleSheet component
+  - Check credentials status on component mount
+  - Show warning alert when credentials not configured
+  - Add button to configure credentials directly from UI
+  - Only display branch name and sheet link when checkbox is checked and both spreadsheetId and credentials are configured
+
+### Changed
+- Improve conditional rendering logic in Sync2GoogleSheet
+  - Hide branch name and Google Sheet info when checkbox is unchecked
+  - Show appropriate alerts for missing configurations with action links
+- Update extension initialization
+- Completely rewrite README.md
+  - More comprehensive and visually appealing documentation
+  - Add usage guides, screenshots, and detailed feature descriptions
+### Fixed
+- Fix batch update submit logic in AddTransifyForm
+- Fix timing issue where credentials check was triggered immediately after configuration request
 
 ## [0.2.3] - 2025-12-23
 ### Fixed
