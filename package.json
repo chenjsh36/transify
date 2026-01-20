@@ -3,7 +3,7 @@
   "name": "transify",
   "displayName": "Transify",
   "description": "Shopee transify plugin",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "engines": {
     "vscode": "^1.58.0",
     "node": ">=20.0.0",
@@ -103,7 +103,9 @@
     }
   },
   "scripts": {
+    "check:node": "node ./scripts/check-node.js",
     "vscode:prepublish": "npm run compile",
+    "precompile": "node ./scripts/check-node.js",
     "compile": "npm-run-all compile:*",
     "compile:extension": "tsc -p ./",
     "compile:view": "webpack --mode development",
@@ -113,6 +115,7 @@
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
     "test": "node ./out/test/runTest.js",
+    "prebuild": "node ./scripts/check-node.js",
     "build": "vsce package"
   },
   "devDependencies": {
