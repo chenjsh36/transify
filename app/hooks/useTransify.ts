@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { ReqGetTransifyMessage, ReqInitTransify, ReqUpdateTranslatorConfigMessage } from '../../src/types/messageFromWebview';
-import { TransifyMap, TranslatorConfigMap } from '../../src/transify/transifyProvider';
+import { WebviewTransifyMap, WebviewTranslatorConfigMap } from '../types/transify';
 import { postMessage } from '../api';
 
 export interface UseTransifyRes {
   initError: string;
   keyPrefix: string;
-  transifyMap: TransifyMap;
+  transifyMap: WebviewTransifyMap;
   currentTranslatorConfigPath: string;
-  translatorConfigMap: TranslatorConfigMap;
-  updateTransifyMap: (value: TransifyMap) => void;
+  translatorConfigMap: WebviewTranslatorConfigMap;
+  updateTransifyMap: (value: WebviewTransifyMap) => void;
   getTransifyLoading: boolean;
-  getTransify: (params: { resources: string[]; collections: string[] }) => void;
+  getTransify: (params: { resources: string[]; collections: string[]; utmCollections?: string[] }) => void;
   updateTranslatorConfig: (currentTranslatorConfigPath: string) => void;
   initTransify: (language: string) => void;
 }
@@ -20,12 +20,12 @@ export default function useTransify(): UseTransifyRes {
   const [initError, setInitError ] = useState<string>('');
   const [keyPrefix, setKeyPrefix] = useState<string>('');
   const [currentTranslatorConfigPath, setCurrentTranslatorConfigPath] = useState<string>('');
-  const [translatorConfigMap, setTranslatorConfigMap] = useState<TranslatorConfigMap>({});
+  const [translatorConfigMap, setTranslatorConfigMap] = useState<WebviewTranslatorConfigMap>({});
 
-  const [transifyMap, setTransifyMap] = useState<TransifyMap>({ resource: {}, collection: {} });
+  const [transifyMap, setTransifyMap] = useState<WebviewTransifyMap>({ resource: {}, collection: {}, utmCollection: {} });
   const [getTransifyLoading, setGetTransifyLoading] = useState<boolean>(false);
 
-  const updateTransifyMap = (value: TransifyMap) => {
+  const updateTransifyMap = (value: WebviewTransifyMap) => {
     setTransifyMap(value);
   };
 
@@ -39,7 +39,7 @@ export default function useTransify(): UseTransifyRes {
     });
     setGetTransifyLoading(false);
     if (res.success) {
-      setTransifyMap(res?.transifyMap || { resource: {}, collection: {} });
+      setTransifyMap(res?.transifyMap || { resource: {}, collection: {}, utmCollection: {} });
       setKeyPrefix(res?.keyPrefix || '');
       setCurrentTranslatorConfigPath(res?.currentTranslatorConfigPath);
       setTranslatorConfigMap(res?.translatorConfigMap);
@@ -49,7 +49,7 @@ export default function useTransify(): UseTransifyRes {
     }
   };
 
-  const getTransify = async (params: { resources: string[]; collections: string[] }) => {
+  const getTransify = async (params: { resources: string[]; collections: string[]; utmCollections?: string[] }) => {
     setGetTransifyLoading(true);
     const res = await postMessage<ReqGetTransifyMessage>({
       type: 'MSG_REQ_GET_TRANSIFY',
@@ -57,7 +57,7 @@ export default function useTransify(): UseTransifyRes {
     });
     setGetTransifyLoading(false);
     if (res.success) {
-      setTransifyMap(res?.transifyMap || { resource: {}, collection: {} });
+      setTransifyMap(res?.transifyMap || { resource: {}, collection: {}, utmCollection: {} });
     }
   };
 

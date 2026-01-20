@@ -1,14 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useDebounceFn } from 'ahooks';
 import { Form } from 'antd';
-import { TransifyMap, TranslatorConfigMap } from '../../src/transify/transifyProvider';
+import { WebviewTransifyMap, WebviewTranslatorConfigMap } from '../types/transify';
 import { ReqGetTransifyMessage } from '../../src/types/messageFromWebview';
+import { useSettingConfig } from './useSettingConfig';
 
 export interface UseSearchTransifyProps {
-  transifyMap: TransifyMap;
+  transifyMap: WebviewTransifyMap;
   currentTranslatorConfigPath: string;
-  getTransify: (params: { resources: string[]; collections: string[] }) => void;
-  translatorConfigMap: TranslatorConfigMap;
+  getTransify: (params: { resources: string[]; collections: string[]; utmCollections?: string[] }) => void;
+  translatorConfigMap: WebviewTranslatorConfigMap;
 }
 
 export interface Option {
@@ -35,6 +36,14 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
   const [form] = Form.useForm<SearchForm>();
   const [filterList, setFilterList] = useState<FilterItem[]>([]);
 
+  const { settingConfig } = useSettingConfig({});
+  const resourceSelectOptions = useMemo(() => {
+    const fromProject = Object.keys(transifyMap?.resource ?? {});
+    const fromSetting = Object.keys(settingConfig?.resourceProjectMap ?? {});
+    const dedup = new Set<string>([...fromProject, ...fromSetting].filter(Boolean));
+    return Array.from(dedup).sort((a, b) => a.localeCompare(b));
+  }, [settingConfig?.resourceProjectMap, transifyMap?.resource]);
+
   const updateFilterList = () => {
     const { resource, search, filterBy } = form.getFieldsValue(true);
     if (!resource) {
@@ -42,13 +51,18 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
       return;
     }
     const [type, id] = resource.split('-');
-    const transifyKeyMap = transifyMap?.[type as 'resource' | 'collection']?.[id];
+    const transifyKeyMap =
+      type === 'resource'
+        ? transifyMap?.resource?.[id]
+        : type === 'utmCollection'
+          ? transifyMap?.utmCollection?.[id]
+          : transifyMap?.collection?.[id];
 
     // Trim 空格并转小写
     const searchTerm = (search || '').trim().toLowerCase();
     const newFilterList: FilterItem[] = [];
 
-    Object.keys(transifyKeyMap).forEach(key => {
+    Object.keys(transifyKeyMap ?? {}).forEach(key => {
       const content = transifyKeyMap[key];
       
       // 根据 filterBy 决定搜索目标
@@ -131,9 +145,10 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
   );
 
   useEffect(() => {
-    const { collection, resource } = transifyMap;
+    const { collection, utmCollection, resource } = transifyMap;
     const newOptions: Option[] = [];
-    Object.keys(resource).forEach((id: string) => {
+    // Merge in resources from settings (resourceProjectMap) for UTM-migrated projects
+    resourceSelectOptions.forEach((id: string) => {
       newOptions.push({
         label: `Resource: ${id}`,
         value: `resource-${id}`,
@@ -145,9 +160,15 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
         value: `collection-${id}`,
       });
     });
+    Object.keys(utmCollection ?? {}).forEach((id: string) => {
+      newOptions.push({
+        label: `UTM Collection: ${id}`,
+        value: `utmCollection-${id}`,
+      });
+    });
     setOptions(newOptions);
     debouceUpdateFilterList();
-  }, [transifyMap, debouceUpdateFilterList]);
+  }, [transifyMap, debouceUpdateFilterList, resourceSelectOptions]);
 
 
   useEffect(() => {
@@ -172,9 +193,10 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
         resource: resourceValue,
       });
       const [type, resourceId] = resourceValue.split('-');
-      const payload: { resources: string[]; collections: string[] } = {
+      const payload: { resources: string[]; collections: string[]; utmCollections?: string[] } = {
         resources: type === 'resource' ? [resourceId] : [],
         collections: type === 'collection' ? [resourceId] : [],
+        utmCollections: type === 'utmCollection' ? [resourceId] : [],
       };
       getTransify(payload);
       debouceUpdateFilterList();

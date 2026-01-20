@@ -7,7 +7,12 @@ import {
   TransifyKeyMap,
   defaultResource,
 } from '../apis/transify';
-import { reqGetCollectionsAndResouces, ReqGetCollectionsAndResoucesResponse } from '../apis/tsp';
+import {
+  reqGetCollectionsAndResouces,
+  ReqGetCollectionsAndResoucesResponse,
+  reqGetUtmCollectionTranslations,
+  Translation,
+} from '../apis/tsp';
 import * as utils from '../utils';
 import { getKeyPrefixFromSetting, getResourceProjectMap } from '../utils/configuration';
 
@@ -15,16 +20,35 @@ export interface TransifyMap {
   resource: {
     [resource: string]: TransifyKeyMap;
   };
+  /**
+   * Legacy TSP collections translations.
+   */
   collection: {
     [resource: string]: TransifyKeyMap;
+  };
+  /**
+   * UTM collections translations (after migrating to UTM).
+   */
+  utmCollection: {
+    [collectionId: string]: TransifyKeyMap;
   };
 }
 
 export interface TranslatorConfig {
+  /**
+   * Legacy TSP resources/collections config (deprecated after migrating to UTM).
+   */
   resources: string[];
   collections: string[];
   lazyResources: string[];
   lazyCollections: string[];
+
+  /**
+   * UTM collections config (new format after migrating to UTM).
+   * These collection IDs are UTM collection IDs (not legacy TSP collection IDs).
+   */
+  utmCollections: string[];
+  utmLazyCollections: string[];
 }
 
 export interface TranslatorConfigMap {
@@ -36,6 +60,7 @@ export class TransifyProvider {
   public transifyMap: TransifyMap = {
     resource: {},
     collection: {},
+    utmCollection: {},
   };
 
   public translatorConfigMap: TranslatorConfigMap = {};
@@ -46,6 +71,8 @@ export class TransifyProvider {
     collections: [],
     lazyResources: [],
     lazyCollections: [],
+    utmCollections: [],
+    utmLazyCollections: [],
   };
   public keyPrefix: string = '';
   public currentLanguage: string = 'en';
@@ -62,6 +89,7 @@ export class TransifyProvider {
   public resetTransifyMap() {
     this.transifyMap.resource = {};
     this.transifyMap.collection = {};
+    this.transifyMap.utmCollection = {};
   }
 
   public searchByKey(key: string) {
@@ -85,6 +113,18 @@ export class TransifyProvider {
           exist = true;
           targetResourceType = 'collection';
           targetResourceId = resourceId;
+          targetTranslation = translation;
+          break;
+        }
+      }
+    }
+    if (!exist) {
+      for (var collectionId in this.transifyMap.utmCollection) {
+        const translation = this.transifyMap.utmCollection[collectionId][key];
+        if (translation) {
+          exist = true;
+          targetResourceType = 'utmCollection';
+          targetResourceId = collectionId;
           targetTranslation = translation;
           break;
         }
@@ -284,17 +324,23 @@ export class TransifyProvider {
             collections = [],
             lazyResources = [],
             lazyCollections = [],
+            utmCollections = [],
+            utmLazyCollections = [],
           } = translator;
+          const toStringArray = (arr: any[]): string[] =>
+            (arr ?? []).map((v: any) => `${v}`.trim()).filter((s: string) => !!s);
           const workspacePath = vscode.workspace.workspaceFolders;
           const relativePath = workspacePath?.length ? path.relative(workspacePath[0].uri.path, uri.path) : uri.path;
           resolve({
             success: true,
             path: relativePath,
             translatorConfig: {
-              resources,
-              collections,
-              lazyCollections,
-              lazyResources,
+              resources: toStringArray(resources),
+              collections: toStringArray(collections),
+              lazyCollections: toStringArray(lazyCollections),
+              lazyResources: toStringArray(lazyResources),
+              utmCollections: toStringArray(utmCollections),
+              utmLazyCollections: toStringArray(utmLazyCollections),
             },
           });
         } catch (e) {
@@ -323,17 +369,31 @@ export class TransifyProvider {
         try {
           const resourcesReg = /resources: \[([\s\S]*?)\]/ig;
           const collectionsReg = /collections: \[([\s\S]*?)\]/ig;
+          const utmCollectionsReg = /utmCollections: \[([\s\S]*?)\]/ig;
+          const utmLazyCollectionsReg = /utmLazyCollections: \[([\s\S]*?)\]/ig;
           const resourcesResult = resourcesReg.exec(data);
           const collectionsResult = collectionsReg.exec(data);
+          const utmCollectionsResult = utmCollectionsReg.exec(data);
+          const utmLazyCollectionsResult = utmLazyCollectionsReg.exec(data);
 
-          if (!resourcesResult && !collectionsResult) {
+          if (!resourcesResult && !collectionsResult && !utmCollectionsResult && !utmLazyCollectionsResult) {
             resolve(errorRes);
             return;
           }
 
           // const moduleJs = JSON.parse(match[0]);
-          const resourcesArr = resourcesResult?.[1].replace(/[\s]+/ig, '')?.split(',').filter(s => !!s) ?? [];
-          const collectionsArr = collectionsResult?.[1].replace(/[\s]+/ig, '')?.split(',').filter(s => !!s) ?? [];
+          const parseArray = (raw?: string): string[] => {
+            if (!raw) return [];
+            return raw
+              .replace(/[\s]+/g, '')
+              .split(',')
+              .map(s => s.replace(/^['"]|['"]$/g, ''))
+              .filter(Boolean);
+          };
+          const resourcesArr = parseArray(resourcesResult?.[1]);
+          const collectionsArr = parseArray(collectionsResult?.[1]);
+          const utmCollectionsArr = parseArray(utmCollectionsResult?.[1]);
+          const utmLazyCollectionsArr = parseArray(utmLazyCollectionsResult?.[1]);
           resolve({
             success: true,
             path: uri.path,
@@ -342,6 +402,8 @@ export class TransifyProvider {
               collections: collectionsArr,
               lazyCollections: [],
               lazyResources: [],
+              utmCollections: utmCollectionsArr,
+              utmLazyCollections: utmLazyCollectionsArr,
             },
           });
         } catch (e) {
@@ -404,6 +466,8 @@ export class TransifyProvider {
           collections: [],
           lazyCollections: [],
           lazyResources: [],
+          utmCollections: [],
+          utmLazyCollections: [],
         };
         this.currentTranslatorConfigPath = 'fallback-from-resourceProjectMap';
         translatorConfigMap[this.currentTranslatorConfigPath] = this.currentTranslatorConfig;
@@ -418,6 +482,8 @@ export class TransifyProvider {
         collections: [],
         lazyCollections: [],
         lazyResources: [],
+        utmCollections: [],
+        utmLazyCollections: [],
       };
       this.currentTranslatorConfigPath = '';
       this.translatorConfigMap = translatorConfigMap;
@@ -436,62 +502,115 @@ export class TransifyProvider {
     let success = false;
     let errorMessage = '';
 
-    const { resources, collections, lazyCollections, lazyResources } = translatorConfig;
-    const res = await reqGetCollectionsAndResouces({
-      language: this.currentLanguage,
-      resources: [...resources], // , ...lazyResources],
-      collections: [...collections], // , ...lazyCollections],
-    });
-    if (res?.status && res?.status >= 200 && res?.status < 300) {
-      // 请求成功
-      const { translations } = res?.data as ReqGetCollectionsAndResoucesResponse;
-      const collections: { [id: string]: TransifyKeyMap } = {};
-      const resources: { [id: string]: TransifyKeyMap } = {};
+    const {
+      resources: legacyResources,
+      collections: legacyCollections,
+      lazyCollections,
+      lazyResources,
+      utmCollections,
+      utmLazyCollections,
+    } = translatorConfig;
 
-      Object.keys(translations.collection ?? {}).forEach((collectionId: string) => {
-        collections[collectionId] = {};
+    const parsedCollections: { [id: string]: TransifyKeyMap } = {};
+    const parsedUtmCollections: { [id: string]: TransifyKeyMap } = {};
+    const parsedResources: { [id: string]: TransifyKeyMap } = {};
 
-        const keyMap = translations.collection?.[collectionId] ?? {};
-        Object.keys(keyMap).forEach((key: string) => {
-          const content = keyMap[key];
-          if (typeof content === 'object') {
-            collections[collectionId][key] = content?.one ?? '';
-            return;
-          }
-          collections[collectionId][key] = content;
-        });
+    // 1) Legacy TSP init API (resources + collections)
+    if ((legacyResources?.length ?? 0) > 0 || (legacyCollections?.length ?? 0) > 0) {
+      const res = await reqGetCollectionsAndResouces({
+        language: this.currentLanguage,
+        resources: [...legacyResources], // , ...lazyResources],
+        collections: [...legacyCollections], // , ...lazyCollections],
       });
+      if (res?.status && res?.status >= 200 && res?.status < 300) {
+        const { translations } = res?.data as ReqGetCollectionsAndResoucesResponse;
 
-      Object.keys(translations.resource ?? {}).forEach((resourceId: string) => {
-        resources[resourceId] = {};
+        Object.keys(translations.collection ?? {}).forEach((collectionId: string) => {
+          parsedCollections[collectionId] = {};
 
-        const keyMap = translations.resource?.[resourceId] ?? {};
-        Object.keys(keyMap).forEach((key: string) => {
-          const content = keyMap[key];
-          if (typeof content === 'object') {
-            resources[resourceId][key] = content?.one ?? '';
-            return;
-          }
-          resources[resourceId][key] = content;
+          const keyMap = translations.collection?.[collectionId] ?? {};
+          Object.keys(keyMap).forEach((key: string) => {
+            const content = keyMap[key];
+            if (typeof content === 'object') {
+              parsedCollections[collectionId][key] = (content as any)?.one ?? '';
+              return;
+            }
+            parsedCollections[collectionId][key] = content as any;
+          });
         });
-      });
 
-      this.transifyMap.collection = {
-        ...this.transifyMap.collection,
-        ...collections,
-      };
+        Object.keys(translations.resource ?? {}).forEach((resourceId: string) => {
+          parsedResources[resourceId] = {};
 
-      this.transifyMap.resource = {
-        ...this.transifyMap.resource,
-        ...resources,
-      };
-      success = true;
-    } else {
-      success = false;
-      errorMessage = res?.errorMessage || `Req tsp transify keys failed.`;
+          const keyMap = translations.resource?.[resourceId] ?? {};
+          Object.keys(keyMap).forEach((key: string) => {
+            const content = keyMap[key];
+            if (typeof content === 'object') {
+              parsedResources[resourceId][key] = (content as any)?.one ?? '';
+              return;
+            }
+            parsedResources[resourceId][key] = content as any;
+          });
+        });
+        success = true;
+      } else {
+        success = false;
+        errorMessage = res?.errorMessage || `Req tsp transify keys failed.`;
+      }
     }
 
-    await Promise.all([...resources.map(r => this.getTransifyKeys({ resource: r }))]);
+    // 2) UTM collections via CDN
+    const allUtmCollections = [...(utmCollections ?? []), ...(utmLazyCollections ?? [])].filter(Boolean);
+    if (allUtmCollections.length) {
+      try {
+        const utmResponses = await Promise.all(
+          allUtmCollections.map((collectionId: string) =>
+            reqGetUtmCollectionTranslations({
+              collectionId,
+              language: this.currentLanguage,
+              environment: 'nonlive',
+              cdnPrefix: 'tsp-default',
+            })
+          )
+        );
+
+        utmResponses.forEach((r, idx) => {
+          const collectionId = allUtmCollections[idx];
+          const keyMap = (r?.data ?? {}) as Translation;
+          parsedUtmCollections[collectionId] = parsedUtmCollections[collectionId] ?? {};
+          Object.keys(keyMap ?? {}).forEach((key: string) => {
+            const content = (keyMap as any)[key];
+            if (typeof content === 'object') {
+              parsedUtmCollections[collectionId][key] = content?.one ?? '';
+              return;
+            }
+            parsedUtmCollections[collectionId][key] = content;
+          });
+        });
+        success = true;
+      } catch (e: any) {
+        // Don't fail the whole init if legacy succeeded; still record error.
+        if (!success) success = false;
+        errorMessage = e?.message || 'Req utm collection translations failed.';
+      }
+    }
+
+    this.transifyMap.collection = {
+      ...this.transifyMap.collection,
+      ...parsedCollections,
+    };
+
+    this.transifyMap.utmCollection = {
+      ...this.transifyMap.utmCollection,
+      ...parsedUtmCollections,
+    };
+
+    this.transifyMap.resource = {
+      ...this.transifyMap.resource,
+      ...parsedResources,
+    };
+
+    await Promise.all([...(legacyResources ?? []).map(r => this.getTransifyKeys({ resource: r }))]);
 
     return {
       success,

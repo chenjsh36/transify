@@ -97,9 +97,10 @@ export default function SidebarSearch() {
       if (hasChangedResource) {
         const resourceValue = values.resource;
         const [type, resourceId] = resourceValue.split('-');
-        const payload: { resources: string[]; collections: string[] } = {
+        const payload: { resources: string[]; collections: string[]; utmCollections?: string[] } = {
           resources: type === 'resource' ? [resourceId] : [],
           collections: type === 'collection' ? [resourceId] : [],
+          utmCollections: type === 'utmCollection' ? [resourceId] : [],
         };
         getTransify(payload);
       }
@@ -108,13 +109,16 @@ export default function SidebarSearch() {
   };
 
   const addTransifyFormProps: AddTransifyFormProps = {
-    resource: form.getFieldValue('resource'),
     search: form.getFieldValue('transifyKey'),
     onAddSuccess: () => {
-      const resource = form.getFieldValue('resource');
-      const [__newType, newResourceId] = (resource ?? '').split('-');
+      const curSelected = form.getFieldValue('resource');
+      const [curType, curId] = (curSelected ?? '').split('-');
+      // 只有当前选择的是 resource 才刷新（避免在 collection/utmCollection 视图下误触发）
+      if (curType !== 'resource' || !curId) {
+        return;
+      }
       getTransify({
-        resources: [newResourceId],
+        resources: [curId],
         collections: [],
       });
     },

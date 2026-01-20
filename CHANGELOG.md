@@ -5,6 +5,21 @@ All notable changes to the "transify" extension will be documented in this file.
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
 ## [Unreleased]
+## [0.2.6] - 2026-01-19
+### Added
+- Add UTM collection translation fetching support via CDN, including timestamps API helper
+- Support new translator config format: `translator.utmCollections` and `translator.utmLazyCollections`
+- Add `resourceToAdd` selector in Add Key form, with options merged/deduped from project resources and `transify.resourceProjectMap`
+- Add webview-specific Transify map types to avoid build-time type mismatch
+
+### Changed
+- Split cached translations into legacy `collection` and `utmCollection` to avoid confusion when switching collections
+- Extend sidebar resource selector to include resources from `transify.resourceProjectMap` (for UTM-migrated projects)
+- Update GET_TRANSIFY message protocol to support `utmCollections`
+
+### Fixed
+- Fix key-existence and batch validation using stale resource ID after switching `resourceToAdd`
+
 ## [0.2.5] - 2025-12-26
 ### Added
 - Update Readme asset url

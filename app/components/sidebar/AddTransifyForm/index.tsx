@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Input, Select, Form, FormProps, Button, Space, Radio, Checkbox } from 'antd';
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
 import { MinusCircleOutlined } from '@ant-design/icons';
@@ -18,6 +18,7 @@ import './styles.less';
 const { TextArea, Search } = Input;
 
 export interface AddTransifyForm {
+  resourceToAdd: string;
   transifyKeyType: TransifyKeyTypeEnum;
   transifyKey: string;
   transifyContent: string;
@@ -32,10 +33,9 @@ export interface AddTransifyForm {
 }
 
 export interface AddTransifyFormProps {
-  resource?: string;
   search?: string;
   
-  onAddSuccess?: () => void;
+  onAddSuccess?: (resourceToAdd?: string) => void;
 }
 
 enum TransifyKeyTypeEnum {
@@ -52,10 +52,9 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     currentTranslatorConfigPath,
     transifyMap,
   } = useContext(TransifyMapContext);
-  const { resource, onAddSuccess } = props;
+  const { onAddSuccess } = props;
   const [addForm] = Form.useForm<AddTransifyForm>();
   const [expand, setExpand] = useState<boolean>(false);
-  const [type, setType] = useState<string>('');
   const [resourceId, setResourceId] = useState<string>('');
   const [addLoading, setAddLoading] = useState<boolean>(false);
 
@@ -73,11 +72,23 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
 
   const { settingConfig } = useSettingConfig({});
 
+  const resourceToAddOptions = useMemo(() => {
+    const fromProject = Object.keys(transifyMap?.resource ?? {});
+    const fromSetting = Object.keys(settingConfig?.resourceProjectMap ?? {});
+    const dedup = new Set<string>([...fromProject, ...fromSetting].filter(Boolean));
+    return Array.from(dedup).sort((a, b) => a.localeCompare(b));
+  }, [settingConfig?.resourceProjectMap, transifyMap?.resource]);
+
+  // Ensure we always have a valid default resourceToAdd
   useEffect(() => {
-    const [newType, newResourceId] = (resource ?? '').split('-');
-    setType(newType);
-    setResourceId(newResourceId);
-  }, [resource]);
+    if (resourceId) return;
+    if (!resourceToAddOptions.length) return;
+    const first = resourceToAddOptions[0];
+    setResourceId(first);
+    addForm.setFieldsValue({
+      resourceToAdd: first,
+    });
+  }, [addForm, resourceId, resourceToAddOptions]);
 
   useEffect(() => {
     const listenAddKeyMessage = (event: MessageEvent<Message>) => {
@@ -103,6 +114,11 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     addForm.setFieldsValue({
       transifyKey: props.search ?? '',
     });
+    if (!addForm.getFieldValue('resourceToAdd') && resourceToAddOptions.length) {
+      const first = resourceToAddOptions[0];
+      addForm.setFieldsValue({ resourceToAdd: first });
+      setResourceId(first);
+    }
     getJiraId();
     setExpand(true);
   };
@@ -165,7 +181,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
   /**
    * 验证并解析批量 JSON
    */
-  const validateBatchJson = (jsonStr: string) => {
+  const validateBatchJson = (jsonStr: string, overrideResourceId?: string) => {
     // 重置状态
     setBatchJsonValid(false);
     setBatchJsonError('');
@@ -207,8 +223,9 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       }
 
       // 检查是否有已存在的 key
+      const targetResourceId = overrideResourceId ?? resourceId;
       const existingKeys = entries.filter(([key]) => {
-        return !!transifyMap[type as 'resource']?.[resourceId]?.[key];
+        return !!transifyMap?.resource?.[targetResourceId]?.[key];
       });
 
       // 验证通过
@@ -245,8 +262,13 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       });
   }, [addForm]);
 
-  const checkKeyExist = (key: string) => {
-    const exist = !!transifyMap[type as 'resource'][resourceId][key];
+  const checkKeyExist = (key: string, overrideResourceId?: string) => {
+    const targetResourceId = overrideResourceId ?? resourceId;
+    if (!targetResourceId) {
+      setKeyExist(false);
+      return;
+    }
+    const exist = !!transifyMap?.resource?.[targetResourceId]?.[key];
     setKeyExist(exist);
   };
 
@@ -261,6 +283,23 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     autoComplete: 'off',
     onValuesChange: (values: AddTransifyForm) => {
       const changedKeys = Object.keys(values);
+      if (changedKeys.includes('resourceToAdd')) {
+        const nextResourceId = values.resourceToAdd || '';
+        setResourceId(nextResourceId);
+        // re-check key exist with current key
+        const curKey = addForm.getFieldValue('transifyKey') || '';
+        if (curKey && nextResourceId) {
+          checkKeyExist(curKey, nextResourceId);
+        } else {
+          setKeyExist(false);
+        }
+        // re-validate batch json if any
+        const batchJson = addForm.getFieldValue('batchJson') || '';
+        if (batchJson) {
+          validateBatchJson(batchJson, nextResourceId);
+        }
+        return;
+      }
       if (changedKeys.includes('transifyKeyType')) {
         resetPluralKeys();
         // 重置批量 JSON 状态
@@ -282,6 +321,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     },
     onFinish: async (values: AddTransifyForm) => {
       const {
+        resourceToAdd,
         transifyKey,
         transifyContent,
         transifyKeyType,
@@ -293,6 +333,10 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       
       let transifyKeyMap: TransifyKeyMap = {};
       let isUpdate = keyExist;
+      const targetResourceId = resourceToAdd || resourceId;
+      if (!targetResourceId) {
+        return;
+      }
 
       // 根据不同类型处理
       if (transifyKeyType === TransifyKeyTypeEnum.Batch) {
@@ -326,7 +370,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       const res = await postMessage<ReqAddTransifyMessage>({
         type: 'MSG_REQ_ADD_TRANSIFY',
         payload: {
-          resource: resourceId,
+          resource: targetResourceId,
           transifyKeyMap,
           sync2GoogleSheet,
           sheetTitle,
@@ -338,7 +382,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
         if (transifyKeyType !== TransifyKeyTypeEnum.Batch) {
           setKeyExist(true);
         }
-        onAddSuccess?.();
+        onAddSuccess?.(targetResourceId);
       }
       setAddLoading(false);
     },
@@ -353,6 +397,29 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       ) : (
         <div className="add-transify-form-container">
           <Form {...addFormProps}>
+            <Form.Item
+              name="resourceToAdd"
+              rules={[{ required: true, message: 'Please select resource to add' }]}
+            >
+              <Select
+                showSearch
+                placeholder={
+                  resourceToAddOptions.length
+                    ? 'Select resource to add'
+                    : 'No resource found (configure transify.resourceProjectMap)'
+                }
+                optionFilterProp="children"
+                disabled={!resourceToAddOptions.length}
+              >
+                {resourceToAddOptions.map((id: string) => {
+                  return (
+                    <Select.Option value={id} key={id}>
+                      {id}
+                    </Select.Option>
+                  );
+                })}
+              </Select>
+            </Form.Item>
             <Form.Item name="transifyKeyType" initialValue={TransifyKeyTypeEnum.Normal}>
               <Radio.Group>
                 <Radio value={TransifyKeyTypeEnum.Normal}>Single Key</Radio>
@@ -546,7 +613,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
                     <Space>
                       <Button
                         type="primary"
-                        disabled={type !== 'resource' || !batchJsonValid}
+                        disabled={!resourceId || !batchJsonValid}
                         loading={addLoading}
                         onClick={() => {
                           addForm.submit();
@@ -568,7 +635,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
                   <Space>
                     <Button
                       type="primary"
-                      disabled={type !== 'resource' || !!keyExist}
+                      disabled={!resourceId || !!keyExist}
                       loading={addLoading}
                       onClick={() => {
                         addForm.submit();
@@ -578,7 +645,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
                     </Button>
                     <Button
                       type="primary"
-                      disabled={type !== 'resource' || !keyExist}
+                      disabled={!resourceId || !keyExist}
                       loading={addLoading}
                       onClick={() => {
                         addForm.submit();

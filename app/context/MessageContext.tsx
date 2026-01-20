@@ -1,5 +1,5 @@
 import React from 'react';
-import { TransifyMap } from '../../src/transify/transifyProvider';
+import { WebviewTransifyMap } from '../types/transify';
 import { UseTransifyRes } from '../hooks/useTransify';
 
 export const MessagesContext = React.createContext<string[]>([]);
@@ -13,7 +13,8 @@ export const TransifyMapContext = React.createContext<UseTransifyRes>({
   transifyMap: {
     resource: {},
     collection: {},
-  },
+    utmCollection: {},
+  } as WebviewTransifyMap,
   updateTransifyMap: () => {},
   getTransify: () => {},
   getTransifyLoading: false,

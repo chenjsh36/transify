@@ -71,8 +71,15 @@ export default function FilterList(props: FilterListProps) {
         const href =
           type === 'resource'
             ? getTransifyResourceUrl(resourceId, settingConfig.resourceProjectMap)
-            : `https://tsp.i.seller.shopee.io/collection/detail/${resourceId}`;
-        const label = type === 'resource' ? `Resource-${resourceId}` : `Collection-${resourceId}`;
+            : type === 'utmCollection'
+              ? `https://deo.shopeemobile.com/shopee/stm-sg-live/tsp-default/en.col${resourceId}.json`
+              : `https://tsp.i.seller.shopee.io/collection/detail/${resourceId}`;
+        const label =
+          type === 'resource'
+            ? `Resource-${resourceId}`
+            : type === 'utmCollection'
+              ? `UTMCollection-${resourceId}`
+              : `Collection-${resourceId}`;
         return (
           <Button type="link" href={href} target="_blank" className="filter-table-text">
             {label}

@@ -2,14 +2,92 @@
 
 > **Streamline your multilingual development workflow with powerful translation management directly in VS Code**
 
-[![Version](https://img.shields.io/badge/version-0.2.3-blue.svg)](https://marketplace.visualstudio.com/items?itemName=litou.transify)
+[<a href="#en">English</a>](#en) · [<a href="#zh">中文</a>](#zh)
+
+<a id="en"></a>
+
+[![Version](https://img.shields.io/badge/version-0.2.6-blue.svg)](https://marketplace.visualstudio.com/items?itemName=litou.transify)
 [![VS Code](https://img.shields.io/badge/VS%20Code-1.58%2B-blue.svg)](https://code.visualstudio.com/)
 
-Transify is a comprehensive translation management extension for Visual Studio Code that empowers developers to efficiently query, create, and organize translations without leaving their IDE. Built specifically for Shopee's multilingual development workflow, it seamlessly integrates with the Transify platform and Google Sheets.
-
-![Transify Extension](https://raw.githubusercontent.com/chenjsh36/files/main/vscode-ext-transify/docs/images/0.2.3/transify_plugin_cover.jpg)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/chenjsh36/files/main/vscode-ext-transify/docs/images/0.2.3/transify_plugin_cover.jpg" width="600" align="center" alt="Transify Extension" />
+</p>
 
 ---
+
+## 🎯 What This Extension Does
+
+**Transify** helps you manage translations directly in VS Code. With this extension, you can:
+
+- **🔍 Search translations** - Find translation keys and content instantly
+- **➕ Add/Update keys** - Create or modify translation keys without leaving your editor
+- **💡 View translations in code** - Hover over translation keys to see their translations
+- **📊 Sync to Google Sheets** - Automatically sync translations to Google Sheets for collaboration
+
+---
+
+## ⚡ Quick Start (Minimum Configuration)
+
+### Step 1: Get Your Token
+
+1. Visit [Transify Platform](https://transify.sea.com/me)
+2. Generate your API token
+
+### Step 2: Configure (Two Settings)
+
+1. Open User Settings
+2. Search for "Transify"
+3. Set **`transify.token`** to your API token (e.g., `Token xxxxxx`)
+4. Set **`transify.resourceProjectMap`** to map your resource IDs to project IDs
+
+**Example configuration:**
+
+```json
+{
+  "transify.token": "Token your-transify-api-token-here",
+  "transify.resourceProjectMap": {
+    "Your Resource ID": "Your Project ID" // e.g. For https://transify.sea.com/projects/11/resources/996, can config "transify.resourceProjectMap":{ "996": "11" }
+  }
+}
+```
+
+**That's it!** You can now use the extension. Open the Transify sidebar (click the Transify icon in the Activity Bar) and start searching or adding translations.
+
+---
+
+## 📚 Advanced Configuration
+
+For more advanced features, you can configure the following optional settings:
+
+| Setting | Description | Example |
+|---------|-------------|---------|
+| `transify.keyPrefix` | Default key prefix for your team | `sl_` |
+| `transify.spreadsheetId` | Google Sheets ID for syncing translations | `1abc...xyz` |
+| `transify.resourceProjectMap` | Map resource IDs to project names | `{"resourceId": "projectName"}` |
+
+See the [Extension Settings](#-extension-settings) section below for detailed configuration instructions.
+
+---
+
+## 🔁 UTM Migration Notes (TSP → UTM)
+
+After migrating to UTM, many projects no longer configure legacy `resources/collections` in project config. Instead, you may see:
+
+```json
+{
+  "translator": {
+    "utmCollections": [1452, 1466, 1326],
+    "utmLazyCollections": []
+  }
+}
+```
+
+- **UTM collections**: this extension fetches UTM collection translations from UTM CDN (instead of legacy TSP API).
+- **Resources (still required for Add/Update keys)**: creating/updating keys still needs a Transify **resource ID**.
+  - Use **`transify.resourceProjectMap`** to provide a resource list and correct Transify links.
+  - The Add Key form provides a **`resourceToAdd`** dropdown (merged & deduped from project-loaded resources and `resourceProjectMap`).
+
+> Note: for UTM collections, the hover link currently redirects to `https://space.shopee.io/webfe/tm` because we don't have the project mapping for a collection ID yet.
 
 ## ✨ Key Features
 
@@ -193,8 +271,10 @@ Simply hover over any translation key in your code to see:
 See [CHANGELOG.md](./CHANGELOG.md) for detailed version history and updates.
 
 ### Recent Updates (v0.2.3)
-- ✅ Fixed white screen issue when clicking Add Key or Update Key buttons
-- ✅ Improved form submission handling
+### Recent Updates (v0.2.6)
+- ✅ Added UTM collections support (`translator.utmCollections`) and fetch from UTM CDN
+- ✅ Added `resourceToAdd` selector for UTM-migrated projects (resource list merged from project resources + `resourceProjectMap`)
+- ✅ Split cached collections into legacy `collection` and `utmCollection` to avoid confusion when switching
 
 ---
 
@@ -212,15 +292,90 @@ See [LICENSE](./LICENSE) file for details.
 
 ---
 
+<a id="zh"></a>
+
 # Transify - Visual Studio Code 扩展
 
 > **在 VS Code 中高效管理多语言翻译，提升开发效率**
 
-Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开发者无需离开 IDE 即可高效查询、创建和组织翻译内容。专为 Shopee 的多语言开发工作流打造，与 Transify 平台和 Google Sheets 无缝集成。
-
-![Transify Extension](https://raw.githubusercontent.com/chenjsh36/files/main/vscode-ext-transify/docs/images/0.2.3/transify_plugin_cover.jpg)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/chenjsh36/files/main/vscode-ext-transify/docs/images/0.2.3/transify_plugin_cover.jpg" width="600" alt="Transify Extension" />
+</p>
 
 ---
+
+## 🎯 插件功能
+
+**Transify** 帮助您在 VS Code 中直接管理翻译。使用此扩展，您可以：
+
+- **🔍 搜索翻译** - 即时查找翻译键和内容
+- **➕ 添加/更新键** - 无需离开编辑器即可创建或修改翻译键
+- **💡 在代码中查看翻译** - 悬停翻译键即可查看翻译内容
+- **📊 同步到 Google Sheets** - 自动将翻译同步到 Google Sheets 以便协作
+
+---
+
+## ⚡ 快速开始（最小配置）
+
+### 步骤 1：获取 Token
+
+1. 访问 [Transify 平台](https://transify.sea.com/me)
+2. 生成您的 API token
+
+### 步骤 2：配置（两个设置）
+
+1. 打开用户设置
+2. 搜索 "Transify"
+3. 将 **`transify.token`** 设置为您的 API token（例如：`Token xxxxxx`）
+4. 将 **`transify.resourceProjectMap`** 设置为资源 ID 到项目 ID 的映射
+
+**配置示例：**
+
+```json
+{
+  "transify.token": "Token your-transify-api-token-here",
+  "transify.resourceProjectMap": {
+    "Your Resource ID": "Your Project ID" // 示例：对于 https://transify.sea.com/projects/11/resources/996, 可以配置为 "transify.resourceProjectMap":{ "996": "11" }
+  }
+}
+```
+
+**完成！** 现在您可以使用扩展了。打开 Transify 侧边栏（点击活动栏中的 Transify 图标）即可开始搜索或添加翻译。
+
+---
+
+## 📚 高级配置
+
+如需使用更高级的功能，可以配置以下可选设置：
+
+| 设置项 | 说明 | 示例 |
+|--------|------|------|
+| `transify.keyPrefix` | 团队的默认键前缀 | `sl_` |
+| `transify.spreadsheetId` | 用于同步翻译的 Google Sheets ID | `1abc...xyz` |
+
+详细配置说明请参阅下面的 [扩展设置](#-扩展设置) 部分。
+
+---
+
+## 🔁 UTM 迁移说明（TSP → UTM）
+
+迁移到 UTM 后，很多项目不再在项目配置里配置旧的 `resources/collections`，而是会变成：
+
+```json
+{
+  "translator": {
+    "utmCollections": [1452, 1466, 1326],
+    "utmLazyCollections": []
+  }
+}
+```
+
+- **UTM collections**：插件会从 UTM CDN 获取 UTM collection 的翻译数据（不再依赖旧的 TSP API）。
+- **Resources（仍然是新增/更新 key 的必需项）**：新增/更新翻译 key 仍需要 Transify 的 **resource ID**。
+  - 请配置 **`transify.resourceProjectMap`** 来提供可用的 resource 列表并生成正确的 Transify 链接。
+  - Add Key 表单新增 **`resourceToAdd`** 下拉（来自“项目已加载的 resources + `resourceProjectMap` 合并去重”的列表）。
+
+> 说明：目前 utm collection 在 hover 的跳转链接会先指向 `https://space.shopee.io/webfe/tm`（暂时无法从 collectionId 反查 project 映射）。
 
 ## ✨ 核心功能
 
@@ -254,34 +409,6 @@ Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开
 ### 🌍 **多语言支持**
 - **语言切换**：随时切换不同语言
 - **按语言搜索**：按目标语言筛选和搜索翻译
-
----
-
-## 🚀 快速开始
-
-### 安装
-
-1. 打开 VS Code
-2. 进入扩展视图（`Ctrl+Shift+X` 或 `Cmd+Shift+X`）
-3. 搜索 "Transify"
-4. 点击 **安装**
-
-### 配置
-
-1. **获取 Transify Token**：
-   - 访问 [Transify 平台](https://transify.sea.com/me)
-   - 生成您的 API token
-
-2. **在 VS Code 中配置**：
-   - 打开设置（`Ctrl+,` 或 `Cmd+,`）
-   - 搜索 "Transify"
-   - 设置以下配置：
-     - `transify.token`：您的 Transify API token（必填）
-     - `transify.keyPrefix`：团队的默认键前缀（可选，例如：`sl_`）
-     - `transify.spreadsheetId`：用于同步的 Google Sheets ID（可选）
-     - `transify.resourceProjectMap`：将资源 ID 映射到项目名称（可选）
-
-详细的安装和配置说明，请参阅[官方文档](https://confluence.shopee.io/display/SellerCenter/Transify+VSCode+Extension#heading-3InstallationConfiguration%E5%AE%89%E8%A3%85%E9%85%8D%E7%BD%AE)。
 
 ---
 
@@ -403,9 +530,10 @@ Transify 是一个功能强大的 Visual Studio Code 翻译管理扩展，让开
 
 查看 [CHANGELOG.md](./CHANGELOG.md) 了解详细的版本历史和更新内容。
 
-### 最近更新 (v0.2.3)
-- ✅ 修复了点击 Add Key 或 Update Key 按钮时的白屏问题
-- ✅ 改进了表单提交处理
+### 最近更新 (v0.2.6)
+- ✅ 支持 UTM collections（`translator.utmCollections`），并从 UTM CDN 拉取翻译数据
+- ✅ 新增 Add Key 的 `resourceToAdd` 下拉（resource 列表来自项目资源 + `resourceProjectMap` 合并去重）
+- ✅ 缓存结构区分 legacy `collection` 与 `utmCollection`，避免切换时混淆
 
 ---
 
