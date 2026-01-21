@@ -96,7 +96,8 @@ export default function SidebarSearch() {
       const hasChangedResource = changedKeys.includes('resource');
       if (hasChangedResource) {
         const resourceValue = values.resource;
-        const [type, resourceId] = resourceValue.split('-');
+        const [type, ...rest] = String(resourceValue ?? '').split('-');
+        const resourceId = rest.join('-');
         const payload: { resources: string[]; collections: string[]; utmCollections?: string[] } = {
           resources: type === 'resource' ? [resourceId] : [],
           collections: type === 'collection' ? [resourceId] : [],
@@ -108,11 +109,18 @@ export default function SidebarSearch() {
     },
   };
 
+  const curSelected = form.getFieldValue('resource') ?? '';
+  const [curType, ...curRest] = String(curSelected).split('-');
+  const curId = curRest.join('-');
+  const shouldShowAddForm = curType === 'resource' && !!curId;
+
   const addTransifyFormProps: AddTransifyFormProps = {
-    search: form.getFieldValue('transifyKey'),
+    search: form.getFieldValue('search'),
+    resourceId: shouldShowAddForm ? curId : undefined,
     onAddSuccess: () => {
-      const curSelected = form.getFieldValue('resource');
-      const [curType, curId] = (curSelected ?? '').split('-');
+      const curSelected = form.getFieldValue('resource') ?? '';
+      const [curType, ...rest] = String(curSelected).split('-');
+      const curId = rest.join('-');
       // 只有当前选择的是 resource 才刷新（避免在 collection/utmCollection 视图下误触发）
       if (curType !== 'resource' || !curId) {
         return;
@@ -163,7 +171,7 @@ export default function SidebarSearch() {
             })}
           </Select>
         </Form.Item>
-        <AddTransifyForm {...addTransifyFormProps} />
+        {shouldShowAddForm ? <AddTransifyForm {...addTransifyFormProps} /> : null}
         <Form.Item name="filterBy">
           <Radio.Group>
             <Radio value="key">Filter by key</Radio>

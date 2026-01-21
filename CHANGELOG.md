@@ -5,6 +5,13 @@ All notable changes to the "transify" extension will be documented in this file.
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
 ## [Unreleased]
+
+## [0.2.7] - 2026-01-21
+### Changed
+- Remove the `resourceToAdd` selector from Add Key form; use the sidebar selection to drive target resource and only show Add Key for `resource` selections
+
+### Fixed
+- Ensure key-existence checking works correctly when the key is auto-filled
 ## [0.2.6] - 2026-01-19
 ### Added
 - Add UTM collection translation fetching support via CDN, including timestamps API helper
