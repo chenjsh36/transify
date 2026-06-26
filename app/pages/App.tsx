@@ -9,7 +9,10 @@ import { Message } from '../../src/types/messageFromExt';
 import { ReqReloadMessage } from '../../src/types/messageFromWebview';
 import useTransify from '../hooks/useTransify';
 import { listenMessage } from '../api';
-import { LanguageCodeList} from '../../src/constants/language';
+import {
+  DEFAULT_LANGUAGE_CODE,
+  TRANSIFY_LANGUAGES,
+} from '../../src/constants/language';
 
 export const App = () => {
   const { initError, keyPrefix, transifyMap, currentTranslatorConfigPath, translatorConfigMap, updateTransifyMap, getTransifyLoading, getTransify, updateTranslatorConfig, initTransify } =
@@ -48,14 +51,14 @@ export const App = () => {
           </Button>
           <Select
             style={{ flex: 1 }}
-            defaultValue={LanguageCodeList[0]}
+            defaultValue={DEFAULT_LANGUAGE_CODE}
             onChange={handleLangChange}
           >
             {
-              LanguageCodeList.map((lang: string) => {
+              TRANSIFY_LANGUAGES.map(language => {
                 return (
-                  <Select.Option value={lang} key={lang}>
-                    Lang: {lang}
+                  <Select.Option value={language.code} key={language.code}>
+                    {language.label}
                   </Select.Option>
                 );
               })

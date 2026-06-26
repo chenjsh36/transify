@@ -30,9 +30,7 @@ export class TsHoverProvider implements vscode.HoverProvider {
       const resourceUrl =
         targetResourceType === 'resource'
           ? getTransifyResourceUrl(targetResourceId)
-          : targetResourceType === 'collection'
-            ? `https://tsp.i.seller.shopee.io/collection/detail/${targetResourceId}`
-            : `https://space.shopee.io/webfe/tm`; // TODO: 目前获取不到 collection id 对应的 project id，暂时使用首页跳转的方式
+          : `https://space.shopee.io/webfe/tm`; // TODO: collection 统一先跳转到 UTM 首页
       return new vscode.Hover(new vscode.MarkdownString(`**${transifyKey}**\n\n\`\`\`${targetTranslation}\`\`\`\n\nfrom [${targetResourceType}-${targetResourceId}](${resourceUrl})`));
   }
 }

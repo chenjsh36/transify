@@ -163,11 +163,13 @@ export class DriveAuthenticator {
       // This code was extracted from: https://github.com/googleapis/google-auth-library-nodejs
       const server = http.createServer(async (req: any, res: any) => {
         try {
+          // Parse params by key rather than relying on query-string order.
+          const qs = new url.URL(req.url, OAUTH_ENDPOINT).searchParams;
+          const authToken = qs.get('code');
+          const authError = qs.get('error');
+
           // This is called when user confirms authorization
-          if (req.url.indexOf('/?code') > -1) {
-            // Acquire the code from the querystring, and close the web server.
-            const qs = new url.URL(req.url, OAUTH_ENDPOINT).searchParams;
-            const authToken = qs.get('code');
+          if (authToken) {
             res.end('Authentication completed! Please return to VSCode.');
 
             // We do not need the server anymore, so destroy it
@@ -202,10 +204,11 @@ export class DriveAuthenticator {
                   reject(err);
                 });
             });
+            return;
           }
 
           // This is called when user cancels the authorization
-          if (req.url.indexOf('/?error') > -1) {
+          if (authError) {
             // We do not need the server anymore, so destroy it
             res.end('Authorization flow canceled by user. Please return to VSCode.');
             server.destroy();
@@ -213,7 +216,11 @@ export class DriveAuthenticator {
             // Finishes the authorization
             window.showWarningMessage('Authorization flow canceled by user.');
             reject();
+            return;
           }
+
+          res.statusCode = 400;
+          res.end('Unexpected OAuth callback. Please return to VSCode and retry.');
         } catch (err) {
           window.showErrorMessage('Unexpected problem: ' + err);
           reject(err);

@@ -156,7 +156,7 @@ export class TransifySider implements vscode.WebviewViewProvider {
    * @returns
    */
   public async msgReqGetTransify(data: ReqGetTransifyMessage) {
-    const { resources, collections, utmCollections } = data.payload;
+    const { resources, collections } = data.payload;
     const { reqId } = data;
     // TODO 目前只支持获取单个 resouce，后续要支持批量获取多个
     if (resources?.length) {
@@ -174,30 +174,11 @@ export class TransifySider implements vscode.WebviewViewProvider {
     if (collections?.length) {
       const res = await this.transifyProvider.getCollectionsAndResources({
         translatorConfig: {
-          collections,
-          resources: [],
-          lazyCollections: [],
-          lazyResources: [],
-          utmCollections: [],
-          utmLazyCollections: [],
-        },
-      });
-      const message: GetTransifyDoneMessage = {
-        reqId,
-        type: 'MSG_GET_TRANSIFY_DONE',
-        payload: res,
-      };
-      this?._view?.webview?.postMessage(message);
-      return;
-    }
-    if (utmCollections?.length) {
-      const res = await this.transifyProvider.getCollectionsAndResources({
-        translatorConfig: {
           collections: [],
           resources: [],
           lazyCollections: [],
           lazyResources: [],
-          utmCollections,
+          utmCollections: collections,
           utmLazyCollections: [],
         },
       });

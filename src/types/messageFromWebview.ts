@@ -41,7 +41,6 @@ export interface ReqGetTransifyMessage extends Message {
   payload: {
     resources?: string[];
     collections?: string[];
-    utmCollections?: string[];
   };
 }
 

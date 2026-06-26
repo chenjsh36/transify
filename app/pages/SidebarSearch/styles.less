@@ -3,6 +3,25 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar-search .ant-form,
+.sidebar-search .ant-form-item,
+.sidebar-search .ant-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.sidebar-search .ant-select-selector {
+  width: 100%;
+}
+
+.sidebar-search .ant-select-selection-item,
+.sidebar-search .ant-select-selection-placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search-form-container {

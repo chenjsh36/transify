@@ -1,5 +1,4 @@
 import * as vscode from 'vscode';
-import { PluralObject } from './tsp';
 /* eslint-disable @typescript-eslint/naming-convention */
 const axios = require('axios').default;
 const FormData = require('form-data');
@@ -24,7 +23,9 @@ export interface AxionsResponse<T> {
 export interface ReqGetTransifyKeysParams {
   resource?: string;
   token?: string;
-  language?: string;
+  languageId?: number | string;
+  handlerType?: string;
+  fallback?: 'blank' | 'entity' | 'key' | 'omit';
 }
 
 export type TransifyKeyMap = { [transifyKey: string]: string };
@@ -35,10 +36,16 @@ export function reqGetTransifyKeys(
   params: ReqGetTransifyKeysParams
 ): Promise<AxionsResponse<ReqGetTransifyKeysResponse>> {
   const token = getTokenFromSetting();
-  const { resource = defaultResource, language = 'en' } = params;
+  const {
+    resource = defaultResource,
+    languageId = 1,
+    handlerType = 'json',
+    fallback,
+  } = params;
+  const query = fallback ? `?fallback=${encodeURIComponent(fallback)}` : '';
   return axios({
     method: 'get',
-    url: `${baseUrl}/api/resources/${resource}/languagestoken/${language}/export/json`,
+    url: `${baseUrl}/api/resources/${resource}/languagestoken/${languageId}/export/${handlerType}/${query}`,
     headers: {
       Authorization: token,
     },

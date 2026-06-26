@@ -8,39 +8,34 @@ import {
   defaultResource,
 } from '../apis/transify';
 import {
-  reqGetCollectionsAndResouces,
-  ReqGetCollectionsAndResoucesResponse,
   reqGetUtmCollectionTranslations,
   Translation,
-} from '../apis/tsp';
+} from '../apis/utm';
 import * as utils from '../utils';
 import { getKeyPrefixFromSetting, getResourceProjectMap } from '../utils/configuration';
+import { DEFAULT_LANGUAGE_CODE, getLanguageIdByCode, LanguageCode } from '../constants/language';
 
 export interface TransifyMap {
   resource: {
     [resource: string]: TransifyKeyMap;
   };
-  /**
-   * Legacy TSP collections translations.
-   */
   collection: {
-    [resource: string]: TransifyKeyMap;
-  };
-  /**
-   * UTM collections translations (after migrating to UTM).
-   */
-  utmCollection: {
     [collectionId: string]: TransifyKeyMap;
   };
 }
 
 export interface TranslatorConfig {
   /**
-   * Legacy TSP resources/collections config (deprecated after migrating to UTM).
+   * Resource IDs loaded from Transify native export API.
    */
   resources: string[];
-  collections: string[];
   lazyResources: string[];
+
+  /**
+   * Legacy field still seen in migrated projects.
+   * Treat these as UTM collection IDs.
+   */
+  collections: string[];
   lazyCollections: string[];
 
   /**
@@ -60,7 +55,6 @@ export class TransifyProvider {
   public transifyMap: TransifyMap = {
     resource: {},
     collection: {},
-    utmCollection: {},
   };
 
   public translatorConfigMap: TranslatorConfigMap = {};
@@ -75,7 +69,7 @@ export class TransifyProvider {
     utmLazyCollections: [],
   };
   public keyPrefix: string = '';
-  public currentLanguage: string = 'en';
+  public currentLanguage: LanguageCode = DEFAULT_LANGUAGE_CODE;
 
   constructor() {
     this.inited = false;
@@ -89,7 +83,24 @@ export class TransifyProvider {
   public resetTransifyMap() {
     this.transifyMap.resource = {};
     this.transifyMap.collection = {};
-    this.transifyMap.utmCollection = {};
+  }
+
+  private enrichTranslatorConfigWithGlobalResources(
+    translatorConfig: TranslatorConfig,
+    globalResources: string[]
+  ): TranslatorConfig {
+    const resources = Array.from(
+      new Set([...(translatorConfig.resources ?? []), ...globalResources].filter(Boolean))
+    );
+    const lazyResources = Array.from(
+      new Set((translatorConfig.lazyResources ?? []).filter(resource => !!resource && !resources.includes(resource)))
+    );
+
+    return {
+      ...translatorConfig,
+      resources,
+      lazyResources,
+    };
   }
 
   public searchByKey(key: string) {
@@ -118,18 +129,6 @@ export class TransifyProvider {
         }
       }
     }
-    if (!exist) {
-      for (var collectionId in this.transifyMap.utmCollection) {
-        const translation = this.transifyMap.utmCollection[collectionId][key];
-        if (translation) {
-          exist = true;
-          targetResourceType = 'utmCollection';
-          targetResourceId = collectionId;
-          targetTranslation = translation;
-          break;
-        }
-      }
-    }
     return {
       exist,
       targetResourceType,
@@ -141,7 +140,7 @@ export class TransifyProvider {
   public async initTransify(forceUpdate?: boolean, language?: string) {
     let success = true;
     let errorMessage = '';
-    this.currentLanguage = language ?? this.currentLanguage;
+    this.currentLanguage = (language as LanguageCode) ?? this.currentLanguage;
     // 首次加载或强制更新时，重新读取配置和获取翻译
     if (!this.inited || forceUpdate) {
       this.resetTransifyMap();
@@ -172,7 +171,6 @@ export class TransifyProvider {
   }
 
   public async updateCurrentTranslatorConfig(currentTranslatorConfigPath: string) {
-    
     this.resetTransifyMap();
     this.currentTranslatorConfigPath = currentTranslatorConfigPath;
     this.currentTranslatorConfig = this.translatorConfigMap[currentTranslatorConfigPath];
@@ -394,9 +392,13 @@ export class TransifyProvider {
           const collectionsArr = parseArray(collectionsResult?.[1]);
           const utmCollectionsArr = parseArray(utmCollectionsResult?.[1]);
           const utmLazyCollectionsArr = parseArray(utmLazyCollectionsResult?.[1]);
+          const workspacePath = vscode.workspace.workspaceFolders;
+          const relativePath = workspacePath?.length
+            ? path.relative(workspacePath[0].uri.path, uri.path)
+            : uri.path;
           resolve({
             success: true,
-            path: uri.path,
+            path: relativePath,
             translatorConfig: {
               resources: resourcesArr,
               collections: collectionsArr,
@@ -445,19 +447,25 @@ export class TransifyProvider {
     try {
       const validTranslatorConfigs = await this.getValidTranslatorConfigs();
       const translatorConfigMap: TranslatorConfigMap = {};
+      const globalResources = Object.keys(getResourceProjectMap());
       if (validTranslatorConfigs.length) {
         validTranslatorConfigs.forEach(config => {
-          translatorConfigMap[config.path as string] = config.translatorConfig as TranslatorConfig;
+          translatorConfigMap[config.path as string] = this.enrichTranslatorConfigWithGlobalResources(
+            config.translatorConfig as TranslatorConfig,
+            globalResources
+          );
         });
         const { path, translatorConfig } = validTranslatorConfigs[0];
         this.currentTranslatorConfigPath = path as string;
-        this.currentTranslatorConfig = translatorConfig as TranslatorConfig;
+        this.currentTranslatorConfig = this.enrichTranslatorConfigWithGlobalResources(
+          translatorConfig as TranslatorConfig,
+          globalResources
+        );
         this.translatorConfigMap = translatorConfigMap;
         return Promise.resolve();
       }
       // 如果找不到配置文件，尝试使用 resourceProjectMap 作为兜底配置
-      const resourceProjectMap = getResourceProjectMap();
-      const fallbackResources = Object.keys(resourceProjectMap);
+      const fallbackResources = globalResources;
       
       if (fallbackResources.length > 0) {
         // 使用 resourceProjectMap 中的 resource IDs 作为兜底配置
@@ -503,8 +511,8 @@ export class TransifyProvider {
     let errorMessage = '';
 
     const {
-      resources: legacyResources,
-      collections: legacyCollections,
+      resources,
+      collections,
       lazyCollections,
       lazyResources,
       utmCollections,
@@ -512,62 +520,48 @@ export class TransifyProvider {
     } = translatorConfig;
 
     const parsedCollections: { [id: string]: TransifyKeyMap } = {};
-    const parsedUtmCollections: { [id: string]: TransifyKeyMap } = {};
     const parsedResources: { [id: string]: TransifyKeyMap } = {};
+    const allResources = Array.from(
+      new Set([...(resources ?? []), ...(lazyResources ?? [])].filter(Boolean))
+    );
+    const allUtmCollections = Array.from(
+      new Set([
+      ...(collections ?? []),
+      ...(lazyCollections ?? []),
+      ...(utmCollections ?? []),
+      ...(utmLazyCollections ?? []),
+      ].filter(Boolean))
+    );
 
-    // 1) Legacy TSP init API (resources + collections)
-    if ((legacyResources?.length ?? 0) > 0 || (legacyCollections?.length ?? 0) > 0) {
-      const res = await reqGetCollectionsAndResouces({
-        language: this.currentLanguage,
-        resources: [...legacyResources], // , ...lazyResources],
-        collections: [...legacyCollections], // , ...lazyCollections],
-      });
-      if (res?.status && res?.status >= 200 && res?.status < 300) {
-        const { translations } = res?.data as ReqGetCollectionsAndResoucesResponse;
-
-        Object.keys(translations.collection ?? {}).forEach((collectionId: string) => {
-          parsedCollections[collectionId] = {};
-
-          const keyMap = translations.collection?.[collectionId] ?? {};
-          Object.keys(keyMap).forEach((key: string) => {
-            const content = keyMap[key];
-            if (typeof content === 'object') {
-              parsedCollections[collectionId][key] = (content as any)?.one ?? '';
-              return;
-            }
-            parsedCollections[collectionId][key] = content as any;
-          });
-        });
-
-        Object.keys(translations.resource ?? {}).forEach((resourceId: string) => {
-          parsedResources[resourceId] = {};
-
-          const keyMap = translations.resource?.[resourceId] ?? {};
-          Object.keys(keyMap).forEach((key: string) => {
-            const content = keyMap[key];
-            if (typeof content === 'object') {
-              parsedResources[resourceId][key] = (content as any)?.one ?? '';
-              return;
-            }
-            parsedResources[resourceId][key] = content as any;
-          });
+    if (allResources.length) {
+      try {
+        const resourceResponses = await Promise.all(
+          allResources.map((resourceId: string) =>
+            reqGetTransifyKeys({
+              resource: resourceId,
+              languageId: getLanguageIdByCode(this.currentLanguage),
+            })
+          )
+        );
+        resourceResponses.forEach((res, idx) => {
+          const resourceId = allResources[idx];
+          if (res?.status && res?.status >= 200 && res?.status < 300) {
+            parsedResources[resourceId] = res?.data ?? {};
+          }
         });
         success = true;
-      } else {
-        success = false;
-        errorMessage = res?.errorMessage || `Req tsp transify keys failed.`;
+      } catch (e: any) {
+        errorMessage = e?.message || 'Req transify resource keys failed.';
       }
     }
 
-    // 2) UTM collections via CDN
-    const allUtmCollections = [...(utmCollections ?? []), ...(utmLazyCollections ?? [])].filter(Boolean);
     if (allUtmCollections.length) {
       try {
         const utmResponses = await Promise.all(
           allUtmCollections.map((collectionId: string) =>
             reqGetUtmCollectionTranslations({
               collectionId,
-              language: this.currentLanguage,
+              languageCode: this.currentLanguage,
               environment: 'nonlive',
               cdnPrefix: 'tsp-default',
             })
@@ -577,19 +571,18 @@ export class TransifyProvider {
         utmResponses.forEach((r, idx) => {
           const collectionId = allUtmCollections[idx];
           const keyMap = (r?.data ?? {}) as Translation;
-          parsedUtmCollections[collectionId] = parsedUtmCollections[collectionId] ?? {};
+          parsedCollections[collectionId] = parsedCollections[collectionId] ?? {};
           Object.keys(keyMap ?? {}).forEach((key: string) => {
             const content = (keyMap as any)[key];
             if (typeof content === 'object') {
-              parsedUtmCollections[collectionId][key] = content?.one ?? '';
+              parsedCollections[collectionId][key] = content?.one ?? '';
               return;
             }
-            parsedUtmCollections[collectionId][key] = content;
+            parsedCollections[collectionId][key] = content;
           });
         });
         success = true;
       } catch (e: any) {
-        // Don't fail the whole init if legacy succeeded; still record error.
         if (!success) success = false;
         errorMessage = e?.message || 'Req utm collection translations failed.';
       }
@@ -600,17 +593,10 @@ export class TransifyProvider {
       ...parsedCollections,
     };
 
-    this.transifyMap.utmCollection = {
-      ...this.transifyMap.utmCollection,
-      ...parsedUtmCollections,
-    };
-
     this.transifyMap.resource = {
       ...this.transifyMap.resource,
       ...parsedResources,
     };
-
-    await Promise.all([...(legacyResources ?? []).map(r => this.getTransifyKeys({ resource: r }))]);
 
     return {
       success,
@@ -657,7 +643,10 @@ export class TransifyProvider {
     let success = false;
     let errorMessage = '';
     try {
-      const res = await reqGetTransifyKeys({ resource, language: this.currentLanguage });
+      const res = await reqGetTransifyKeys({
+        resource,
+        languageId: getLanguageIdByCode(this.currentLanguage),
+      });
       if (res?.status && res?.status >= 200 && res?.status < 300) {
         // 请求成功
         this.updateTransifyMap(resource, res?.data ?? {});

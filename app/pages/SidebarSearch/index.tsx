@@ -73,8 +73,6 @@ export default function SidebarSearch() {
   const { debouceUpdateFilterList, form, filterList, options, searchTerm, filterBy } = useSearchTransify({
     transifyMap,
     getTransify,
-    currentTranslatorConfigPath,
-    translatorConfigMap,
   });
 
   useEffect(() => {
@@ -98,10 +96,9 @@ export default function SidebarSearch() {
         const resourceValue = values.resource;
         const [type, ...rest] = String(resourceValue ?? '').split('-');
         const resourceId = rest.join('-');
-        const payload: { resources: string[]; collections: string[]; utmCollections?: string[] } = {
+        const payload: { resources: string[]; collections: string[] } = {
           resources: type === 'resource' ? [resourceId] : [],
           collections: type === 'collection' ? [resourceId] : [],
-          utmCollections: type === 'utmCollection' ? [resourceId] : [],
         };
         getTransify(payload);
       }
@@ -121,7 +118,7 @@ export default function SidebarSearch() {
       const curSelected = form.getFieldValue('resource') ?? '';
       const [curType, ...rest] = String(curSelected).split('-');
       const curId = rest.join('-');
-      // 只有当前选择的是 resource 才刷新（避免在 collection/utmCollection 视图下误触发）
+      // 只有当前选择的是 resource 才刷新（避免在 collection 视图下误触发）
       if (curType !== 'resource' || !curId) {
         return;
       }

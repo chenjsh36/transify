@@ -13,7 +13,6 @@ export const TransifyMapContext = React.createContext<UseTransifyRes>({
   transifyMap: {
     resource: {},
     collection: {},
-    utmCollection: {},
   } as WebviewTransifyMap,
   updateTransifyMap: () => {},
   getTransify: () => {},

@@ -1,15 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDebounceFn } from 'ahooks';
 import { Form } from 'antd';
-import { WebviewTransifyMap, WebviewTranslatorConfigMap } from '../types/transify';
-import { ReqGetTransifyMessage } from '../../src/types/messageFromWebview';
+import { WebviewTransifyMap } from '../types/transify';
 import { useSettingConfig } from './useSettingConfig';
 
 export interface UseSearchTransifyProps {
   transifyMap: WebviewTransifyMap;
-  currentTranslatorConfigPath: string;
-  getTransify: (params: { resources: string[]; collections: string[]; utmCollections?: string[] }) => void;
-  translatorConfigMap: WebviewTranslatorConfigMap;
+  getTransify: (params: { resources: string[]; collections: string[] }) => void;
 }
 
 export interface Option {
@@ -31,7 +28,10 @@ export interface FilterItem {
   matchIndex: number;
 }
 
-export default function useSearchTransify({ transifyMap, getTransify, currentTranslatorConfigPath, translatorConfigMap }: UseSearchTransifyProps) {
+export default function useSearchTransify({
+  transifyMap,
+  getTransify,
+}: UseSearchTransifyProps) {
   const [options, setOptions] = useState<Option[]>([]);
   const [form] = Form.useForm<SearchForm>();
   const [filterList, setFilterList] = useState<FilterItem[]>([]);
@@ -54,9 +54,7 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
     const transifyKeyMap =
       type === 'resource'
         ? transifyMap?.resource?.[id]
-        : type === 'utmCollection'
-          ? transifyMap?.utmCollection?.[id]
-          : transifyMap?.collection?.[id];
+        : transifyMap?.collection?.[id];
 
     // Trim 空格并转小写
     const searchTerm = (search || '').trim().toLowerCase();
@@ -145,7 +143,7 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
   );
 
   useEffect(() => {
-    const { collection, utmCollection, resource } = transifyMap;
+    const { collection } = transifyMap;
     const newOptions: Option[] = [];
     // Merge in resources from settings (resourceProjectMap) for UTM-migrated projects
     resourceSelectOptions.forEach((id: string) => {
@@ -158,12 +156,6 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
       newOptions.push({
         label: `Collection: ${id}`,
         value: `collection-${id}`,
-      });
-    });
-    Object.keys(utmCollection ?? {}).forEach((id: string) => {
-      newOptions.push({
-        label: `UTM Collection: ${id}`,
-        value: `utmCollection-${id}`,
       });
     });
     setOptions(newOptions);
@@ -193,10 +185,9 @@ export default function useSearchTransify({ transifyMap, getTransify, currentTra
         resource: resourceValue,
       });
       const [type, resourceId] = resourceValue.split('-');
-      const payload: { resources: string[]; collections: string[]; utmCollections?: string[] } = {
+      const payload: { resources: string[]; collections: string[] } = {
         resources: type === 'resource' ? [resourceId] : [],
         collections: type === 'collection' ? [resourceId] : [],
-        utmCollections: type === 'utmCollection' ? [resourceId] : [],
       };
       getTransify(payload);
       debouceUpdateFilterList();
