@@ -11,6 +11,7 @@ import useTransify from '../hooks/useTransify';
 import { listenMessage } from '../api';
 import {
   DEFAULT_LANGUAGE_CODE,
+  LanguageCode,
   TRANSIFY_LANGUAGES,
 } from '../../src/constants/language';
 
@@ -32,7 +33,7 @@ export const App = () => {
     });
   };
 
-  const handleLangChange = (lang: string) => {
+  const handleLangChange = (lang: LanguageCode) => {
     initTransify(lang);
   };
 
