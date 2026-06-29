@@ -117,7 +117,6 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
     } else {
       setKeyExist(false);
     }
-    getJiraId();
     setExpand(true);
   };
   const onCancelAddForm = () => {
@@ -242,6 +241,14 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
   };
 
   const getJiraId = useCallback(async () => {
+      if (!currentTranslatorConfigPath) {
+        setBranchName('');
+        setJiraId('');
+        addForm.setFieldsValue({
+          sheetTitle: '',
+        });
+        return;
+      }
       setJiraLoading(true);
       let newJiraId = '';
       let newBranchName = '';
@@ -263,7 +270,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
       addForm.setFieldsValue({
         sheetTitle: newJiraId,
       });
-  }, [addForm]);
+  }, [addForm, currentTranslatorConfigPath]);
 
   const checkKeyExist = (key: string, overrideResourceId?: string) => {
     const targetResourceId = overrideResourceId ?? resourceId;
@@ -276,8 +283,11 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
   };
 
   useEffect(() => {
+    if (!expand || !currentTranslatorConfigPath) {
+      return;
+    }
     getJiraId();
-  }, [currentTranslatorConfigPath, getJiraId]);
+  }, [currentTranslatorConfigPath, expand, getJiraId]);
 
   const addFormProps: FormProps = {
     form: addForm,

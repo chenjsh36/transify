@@ -64,6 +64,9 @@ export class TranslationStatusProvider {
     }
 
     const currentTranslatorConfigPath = this.transifyProvider.currentTranslatorConfigPath;
+    if (!currentTranslatorConfigPath) {
+      throw new Error('Transify project is not initialized yet. Please open the sidebar and select a project first.');
+    }
     const projectPath = currentTranslatorConfigPath.split('/').slice(0, -1).join('/');
     const { jiraId, branchName } = await getJiraIdFromCurrentBranch(projectPath);
     const sheetTitle = jiraId;
