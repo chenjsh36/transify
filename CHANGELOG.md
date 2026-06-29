@@ -1,10 +1,49 @@
 # Change Log
 
-All notable changes to the "transify" extension will be documented in this file.
+All notable changes to the "transify-v2" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-06-29
+### Added
+- Add workspace local cache under `.transify-v2/`, with per-resource / per-collection and per-language cache files
+- Add Translation Status editor panel and command: `Transify: Open Translation Status`
+- Add new setting: `transify.enableLocalCache`
+- Add new setting: `transify.cacheTtlHours`
+- Add new setting: `transify.translationStatusDefaultLanguageCodes`
+- Add Translation Status custom sheet title override
+- Add Translation Status language multi-select and workspace-default saving
+- Add Translation Status translated text preview by clicking language pills
+- Add Translation Status expand / collapse for translated and missing language lists
+
+### Changed
+- Improve Translation Status refresh flow to fetch the latest remote translations when requested
+- Limit Translation Status language loading to selected languages and load them concurrently for better performance
+- Reorganize React webview entry structure for sidebar and editor panel pages
+
+### Fixed
+- Avoid git branch lookup before the current project is initialized, preventing `fatal: not a git repository` after reload or early panel usage
+
+## [1.0.1] - 2026-06-26
+### Changed
+- Bump extension package version to `1.0.1`
+
+## [1.0.0] - 2026-06-26
+### Added
+- Rename the extension package to `transify-v2`
+- Migrate translation loading to Transify V2 and UTM
+- Support `translator.utmCollections` and `translator.utmLazyCollections`
+- Continue supporting legacy `collections` and `lazyCollections` as UTM collection sources for migration compatibility
+- Add fallback initialization from `transify.resourceProjectMap` when project config is unavailable
+- Merge `transify.resourceProjectMap` resources into project resource options for migrated projects
+
+### Changed
+- Stop using legacy TSP translation-loading endpoints
+- Fetch resource data from Transify native APIs and collection data from UTM
+- Update project path display to use workspace-relative paths
+- Update repository metadata to the current Transify V2 repository
 
 ## [0.2.7] - 2026-01-21
 ### Changed

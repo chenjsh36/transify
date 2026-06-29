@@ -1,4 +1,4 @@
-# Transify - Visual Studio Code Extension
+# Transify V2 - Visual Studio Code Extension
 
 > **Streamline your multilingual development workflow with powerful translation management directly in VS Code**
 
@@ -6,7 +6,7 @@
 
 <a id="en"></a>
 
-[![Version](https://img.shields.io/badge/version-0.2.6-blue.svg)](https://marketplace.visualstudio.com/items?itemName=litou.transify)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://marketplace.visualstudio.com/items?itemName=litou.transify-v2)
 [![VS Code](https://img.shields.io/badge/VS%20Code-1.58%2B-blue.svg)](https://code.visualstudio.com/)
 
 <p align="center">
@@ -17,12 +17,14 @@
 
 ## 🎯 What This Extension Does
 
-**Transify** helps you manage translations directly in VS Code. With this extension, you can:
+**Transify V2** helps you manage translations directly in VS Code. With this extension, you can:
 
 - **🔍 Search translations** - Find translation keys and content instantly
 - **➕ Add/Update keys** - Create or modify translation keys without leaving your editor
 - **💡 View translations in code** - Hover over translation keys to see their translations
 - **📊 Sync to Google Sheets** - Automatically sync translations to Google Sheets for collaboration
+- **📈 Check translation completion status** - Open an editor panel to check which languages are translated for keys in a Google Sheet
+- **💾 Cache translations locally** - Store multi-language translation data under the workspace `.transify-v2/` directory for faster loading and easier access by tooling or agents
 
 ---
 
@@ -62,8 +64,11 @@ For more advanced features, you can configure the following optional settings:
 | Setting | Description | Example |
 |---------|-------------|---------|
 | `transify.keyPrefix` | Default key prefix for your team | `sl_` |
-| `transify.spreadsheetId` | Google Sheets ID for syncing translations | `1abc...xyz` |
+| `transify.spreadsheetId` | Google Sheets ID for syncing translations and translation status | `1abc...xyz` |
 | `transify.resourceProjectMap` | Map resource IDs to project names | `{"resourceId": "projectName"}` |
+| `transify.enableLocalCache` | Enable local translation cache under `.transify-v2/` | `true` |
+| `transify.cacheTtlHours` | Cache TTL in hours | `24` |
+| `transify.translationStatusDefaultLanguageCodes` | Default languages checked in Translation Status | `["en", "zh-CN"]` |
 
 See the [Extension Settings](#-extension-settings) section below for detailed configuration instructions.
 
@@ -83,9 +88,11 @@ After migrating to UTM, many projects no longer configure legacy `resources/coll
 ```
 
 - **UTM collections**: this extension fetches UTM collection translations from UTM CDN (instead of legacy TSP API).
+- **Legacy `collections` compatibility**: even if some projects still use the `collections` field, the extension will treat it as UTM collection data during migration.
 - **Resources (still required for Add/Update keys)**: creating/updating keys still needs a Transify **resource ID**.
   - Use **`transify.resourceProjectMap`** to provide a resource list and correct Transify links.
   - The Add Key form provides a **`resourceToAdd`** dropdown (merged & deduped from project-loaded resources and `resourceProjectMap`).
+  - The sidebar resource selector also includes resources from `resourceProjectMap`, which helps UTM-migrated projects keep resource options available after switching projects.
 
 > Note: for UTM collections, the hover link currently redirects to `https://space.shopee.io/webfe/tm` because we don't have the project mapping for a collection ID yet.
 
@@ -113,14 +120,29 @@ After migrating to UTM, many projects no longer configure legacy `resources/coll
 - **Jira integration**: Auto-extract Jira ID from git branch for sheet organization
 - **Smart navigation**: Direct links to Google Sheets with proper sheet navigation
 
+### 📈 **Translation Status Panel**
+- **Editor-based status view**: Open a dedicated editor panel to review translation completion
+- **Sheet title override**: Use the current branch Jira ID by default, or manually enter a different sheet title
+- **Language selection**: Choose which languages to inspect and save them as defaults
+- **Translation preview**: Click translated language tags to preview the translated text
+- **Focused review**: Filter incomplete keys and expand/collapse translated or missing language groups
+
 ### 🎯 **Multi-Project Support**
 - **Project switching**: Seamlessly switch between multiple projects/modules
 - **Resource mapping**: Configure resource-to-project mappings for correct URL generation
 - **Auto-detection**: Automatically detect project configurations from workspace
+- **Workspace-friendly paths**: Show project paths relative to the current workspace in the sidebar
 
 ### 🌍 **Multi-Language Support**
 - **Language switching**: Switch between different languages on the fly
 - **Language-specific search**: Filter and search translations by target language
+- **Persistent multi-language cache**: Keep local cache files for multiple languages under `.transify-v2/`
+
+### 💾 **Local Cache**
+- **Workspace cache directory**: Store translation data under `.transify-v2/resources` and `.transify-v2/collections`
+- **Per-language files**: Cache translations as `{resourceOrCollectionId}_{lang}.json`
+- **Configurable TTL**: Control cache expiration via `transify.cacheTtlHours`
+- **Remote refresh after add/update**: Refresh and overwrite the related resource cache after key changes
 
 ---
 
@@ -130,7 +152,7 @@ After migrating to UTM, many projects no longer configure legacy `resources/coll
 
 1. Open VS Code
 2. Go to Extensions view (`Ctrl+Shift+X` or `Cmd+Shift+X`)
-3. Search for "Transify"
+3. Search for "Transify V2"
 4. Click **Install**
 
 ### Configuration
@@ -145,8 +167,11 @@ After migrating to UTM, many projects no longer configure legacy `resources/coll
    - Set the following:
      - `transify.token`: Your Transify API token (required)
      - `transify.keyPrefix`: Default key prefix for your team (optional, e.g., `sl_`)
-     - `transify.spreadsheetId`: Google Sheets ID for syncing (optional)
+     - `transify.spreadsheetId`: Google Sheets ID for syncing and translation status (optional)
      - `transify.resourceProjectMap`: Map resource IDs to project names (optional)
+     - `transify.enableLocalCache`: Enable local cache under `.transify-v2/` (optional)
+     - `transify.cacheTtlHours`: Set local cache TTL in hours (optional)
+     - `transify.translationStatusDefaultLanguageCodes`: Set default languages checked in Translation Status (optional)
 
 For detailed installation and configuration instructions, see the [official documentation](https://confluence.shopee.io/display/SellerCenter/Transify+VSCode+Extension#heading-3InstallationConfiguration%E5%AE%89%E8%A3%85%E9%85%8D%E7%BD%AE).
 
@@ -212,6 +237,21 @@ Simply hover over any translation key in your code to see:
    - Creates or updates the corresponding Google Sheet
    - Generates direct links for easy access
 
+### Checking Requirement Translation Completion Status
+
+1. Run the command **`Transify: Open Translation Status`**
+2. Select or confirm the target sheet title
+3. Choose the languages you want to inspect
+4. Click refresh to fetch the latest translation status
+5. Review translated and missing languages for each key
+
+### Using Local Cache
+
+1. Enable **`transify.enableLocalCache`**
+2. Optionally set **`transify.cacheTtlHours`**
+3. The extension stores translation data under `.transify-v2/`
+4. When keys are added or updated, the related resource cache is refreshed automatically
+
 ---
 
 ## ⚙️ Extension Settings
@@ -220,8 +260,11 @@ Simply hover over any translation key in your code to see:
 |---------|------|----------|-------------|
 | `transify.token` | string | ✅ Yes | Your Transify API token (format: `Token xxxxxx`) |
 | `transify.keyPrefix` | string | ❌ No | Default key prefix for auto-completion (e.g., `sl_`) |
-| `transify.spreadsheetId` | string | ❌ No | Google Sheets ID for syncing translations |
+| `transify.spreadsheetId` | string | ❌ No | Google Sheets ID for syncing translations and translation status |
 | `transify.resourceProjectMap` | object | ❌ No | Map resource IDs to project names: `{"resourceId": "projectName"}` |
+| `transify.enableLocalCache` | boolean | ❌ No | Enable local cache files under `.transify-v2/` |
+| `transify.cacheTtlHours` | number | ❌ No | Local cache TTL in hours. Set `0` to expire immediately |
+| `transify.translationStatusDefaultLanguageCodes` | array | ❌ No | Default language codes checked in Translation Status. Leave empty to check all languages |
 
 ---
 
@@ -255,6 +298,7 @@ Simply hover over any translation key in your code to see:
 | `Transify: Get Keys` | Refresh and load translation keys |
 | `Transify: Config Google Credentials` | Configure Google API credentials |
 | `Transify: Clear Google Credentials & Token` | Clear stored Google credentials |
+| `Transify: Open Translation Status` | Open the translation status editor panel |
 
 ---
 
@@ -270,11 +314,11 @@ Simply hover over any translation key in your code to see:
 
 See [CHANGELOG.md](./CHANGELOG.md) for detailed version history and updates.
 
-### Recent Updates (v0.2.3)
-### Recent Updates (v0.2.6)
-- ✅ Added UTM collections support (`translator.utmCollections`) and fetch from UTM CDN
-- ✅ Added `resourceToAdd` selector for UTM-migrated projects (resource list merged from project resources + `resourceProjectMap`)
-- ✅ Split cached collections into legacy `collection` and `utmCollection` to avoid confusion when switching
+### Recent Updates
+- ✅ Added local cache under `.transify-v2/` with configurable TTL
+- ✅ Added Translation Status panel for checking translated and missing languages by Google Sheet
+- ✅ Added default language configuration for Translation Status
+- ✅ Extended migrated-project support for UTM collections and `resourceProjectMap`
 
 ---
 
@@ -294,7 +338,7 @@ See [LICENSE](./LICENSE) file for details.
 
 <a id="zh"></a>
 
-# Transify - Visual Studio Code 扩展
+# Transify V2 - Visual Studio Code 扩展
 
 > **在 VS Code 中高效管理多语言翻译，提升开发效率**
 
@@ -306,12 +350,14 @@ See [LICENSE](./LICENSE) file for details.
 
 ## 🎯 插件功能
 
-**Transify** 帮助您在 VS Code 中直接管理翻译。使用此扩展，您可以：
+**Transify V2** 帮助您在 VS Code 中直接管理翻译。使用此扩展，您可以：
 
 - **🔍 搜索翻译** - 即时查找翻译键和内容
 - **➕ 添加/更新键** - 无需离开编辑器即可创建或修改翻译键
 - **💡 在代码中查看翻译** - 悬停翻译键即可查看翻译内容
 - **📊 同步到 Google Sheets** - 自动将翻译同步到 Google Sheets 以便协作
+- **📈 查看翻译完成状态** - 在编辑器面板中检查 Google Sheet 中各 key 的语言翻译完成情况
+- **💾 本地缓存翻译** - 将多语言翻译数据缓存到 workspace `.transify-v2/` 目录下，提升读取速度和方便代理
 
 ---
 
@@ -351,7 +397,11 @@ See [LICENSE](./LICENSE) file for details.
 | 设置项 | 说明 | 示例 |
 |--------|------|------|
 | `transify.keyPrefix` | 团队的默认键前缀 | `sl_` |
-| `transify.spreadsheetId` | 用于同步翻译的 Google Sheets ID | `1abc...xyz` |
+| `transify.spreadsheetId` | 用于同步翻译和翻译状态检查的 Google Sheets ID | `1abc...xyz` |
+| `transify.resourceProjectMap` | 资源 ID 到项目名的映射 | `{"resourceId": "projectName"}` |
+| `transify.enableLocalCache` | 启用 `.transify-v2/` 本地缓存 | `true` |
+| `transify.cacheTtlHours` | 本地缓存 TTL，单位小时 | `24` |
+| `transify.translationStatusDefaultLanguageCodes` | Translation Status 默认检查的语言 | `["en", "zh-CN"]` |
 
 详细配置说明请参阅下面的 [扩展设置](#-扩展设置) 部分。
 
@@ -371,9 +421,11 @@ See [LICENSE](./LICENSE) file for details.
 ```
 
 - **UTM collections**：插件会从 UTM CDN 获取 UTM collection 的翻译数据（不再依赖旧的 TSP API）。
+- **兼容旧 `collections` 字段**：如果项目还没有把字段名完全迁移到 `utmCollections`，插件也会把旧的 `collections` 按 UTM collection 方式处理。
 - **Resources（仍然是新增/更新 key 的必需项）**：新增/更新翻译 key 仍需要 Transify 的 **resource ID**。
   - 请配置 **`transify.resourceProjectMap`** 来提供可用的 resource 列表并生成正确的 Transify 链接。
   - Add Key 表单新增 **`resourceToAdd`** 下拉（来自“项目已加载的 resources + `resourceProjectMap` 合并去重”的列表）。
+  - Sidebar 的 resource 下拉也会补充 `resourceProjectMap` 中的资源，方便已迁移项目在切换 project 后继续选择对应 resource。
 
 > 说明：目前 utm collection 在 hover 的跳转链接会先指向 `https://space.shopee.io/webfe/tm`（暂时无法从 collectionId 反查 project 映射）。
 
@@ -401,14 +453,29 @@ See [LICENSE](./LICENSE) file for details.
 - **Jira 集成**：从 git 分支自动提取 Jira ID 用于表格组织
 - **智能导航**：直接链接到 Google Sheets，支持正确的表格导航
 
+### 📈 **Translation Status 面板**
+- **编辑器面板查看**：在独立的编辑器面板中检查翻译完成情况
+- **Sheet title 可覆盖**：默认使用当前分支对应的 Jira ID，也支持手动输入其他 sheet title
+- **语言可选**：支持选择需要检查的语言，并保存为默认值
+- **翻译文案预览**：点击已翻译语言标签即可查看对应翻译内容
+- **聚焦未完成项**：支持只看未完成翻译的 key，并展开/收起已翻译和缺失语言列表
+
 ### 🎯 **多项目支持**
 - **项目切换**：在多个项目/模块之间无缝切换
 - **资源映射**：配置资源到项目的映射，生成正确的 URL
 - **自动检测**：从工作区自动检测项目配置
+- **相对路径展示**：在 sidebar 中优先展示相对当前 workspace 的 project 路径
 
 ### 🌍 **多语言支持**
 - **语言切换**：随时切换不同语言
 - **按语言搜索**：按目标语言筛选和搜索翻译
+- **多语言本地缓存**：支持为多种语言分别保留 `.transify-v2/` 缓存文件
+
+### 💾 **本地缓存**
+- **工作区缓存目录**：翻译数据保存在 `.transify-v2/resources` 和 `.transify-v2/collections`
+- **按语言分文件**：缓存文件命名为 `{resourceOrCollectionId}_{lang}.json`
+- **TTL 可配置**：通过 `transify.cacheTtlHours` 控制缓存过期时间
+- **新增/更新后自动刷新**：在新增或更新 key 后，会自动刷新并覆盖对应 resource 的本地缓存
 
 ---
 
@@ -472,6 +539,21 @@ See [LICENSE](./LICENSE) file for details.
    - 创建或更新相应的 Google Sheet
    - 生成直接链接以便访问
 
+### 查看对应需求翻译完成状态 Translation Status
+
+1. 执行指令 **`Transify: Open Translation Status`**
+2. 选择或确认目标 sheet title
+3. 选择需要检查的语言
+4. 点击刷新获取最新翻译状态
+5. 查看每个 key 的已翻译语言和缺失语言
+
+### 使用本地缓存
+
+1. 启用 **`transify.enableLocalCache`**
+2. 按需配置 **`transify.cacheTtlHours`**
+3. 插件会将翻译数据保存到 `.transify-v2/`
+4. 当新增或更新 key 时，对应 resource 缓存会自动刷新
+
 ---
 
 ## ⚙️ 扩展设置
@@ -480,8 +562,11 @@ See [LICENSE](./LICENSE) file for details.
 |--------|------|------|------|
 | `transify.token` | string | ✅ 是 | 您的 Transify API token（格式：`Token xxxxxx`） |
 | `transify.keyPrefix` | string | ❌ 否 | 自动补全的默认键前缀（例如：`sl_`） |
-| `transify.spreadsheetId` | string | ❌ 否 | 用于同步翻译的 Google Sheets ID |
+| `transify.spreadsheetId` | string | ❌ 否 | 用于同步翻译和 Translation Status 的 Google Sheets ID |
 | `transify.resourceProjectMap` | object | ❌ 否 | 将资源 ID 映射到项目名称：`{"resourceId": "projectName"}` |
+| `transify.enableLocalCache` | boolean | ❌ 否 | 是否启用 `.transify-v2/` 本地缓存文件 |
+| `transify.cacheTtlHours` | number | ❌ 否 | 本地缓存 TTL，单位小时；设置为 `0` 表示立即过期 |
+| `transify.translationStatusDefaultLanguageCodes` | array | ❌ 否 | Translation Status 默认检查的语言 code；留空表示检查全部语言 |
 
 ---
 
@@ -515,6 +600,7 @@ See [LICENSE](./LICENSE) file for details.
 | `Transify: Get Keys` | 刷新并加载翻译键 |
 | `Transify: Config Google Credentials` | 配置 Google API 凭据 |
 | `Transify: Clear Google Credentials & Token` | 清除存储的 Google 凭据 |
+| `Transify: Open Translation Status` | 打开 Translation Status 编辑器面板 |
 
 ---
 
@@ -530,10 +616,11 @@ See [LICENSE](./LICENSE) file for details.
 
 查看 [CHANGELOG.md](./CHANGELOG.md) 了解详细的版本历史和更新内容。
 
-### 最近更新 (v0.2.6)
-- ✅ 支持 UTM collections（`translator.utmCollections`），并从 UTM CDN 拉取翻译数据
-- ✅ 新增 Add Key 的 `resourceToAdd` 下拉（resource 列表来自项目资源 + `resourceProjectMap` 合并去重）
-- ✅ 缓存结构区分 legacy `collection` 与 `utmCollection`，避免切换时混淆
+### 最近更新
+- ✅ 新增 `.transify-v2/` 本地缓存，并支持 TTL 配置
+- ✅ 新增 Translation Status 面板，用于检查 Google Sheet 中各语言翻译状态
+- ✅ 支持为 Translation Status 配置默认检查语言
+- ✅ 增强 UTM collections 和 `resourceProjectMap` 的迁移兼容能力
 
 ---
 
