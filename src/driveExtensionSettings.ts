@@ -6,12 +6,16 @@ const TRANSIFY_KEY_PREFIX = 'keyPrefix';
 const GOOGLE_SPREAD_SHEET_ID = 'spreadsheetId';
 const RESOURCE_PROJECT_MAP = 'resourceProjectMap';
 const MISSING_CREDENTIALS = 'alertMissingCredentials';
+const ENABLE_LOCAL_CACHE = 'enableLocalCache';
+const CACHE_TTL_HOURS = 'cacheTtlHours';
 
 export interface SettingConfigProps {
   token?: string;
   keyPrefix?: string;
   spreadsheetId?: string;
   resourceProjectMap?: Record<string, string>;
+  enableLocalCache?: boolean;
+  cacheTtlHours?: number;
 }
 
 export class DriveExtensionSettings {
@@ -39,12 +43,22 @@ export class DriveExtensionSettings {
     return settingsGroup().get<Record<string, string>>(RESOURCE_PROJECT_MAP, {});
   }
 
+  getEnableLocalCache(): boolean {
+    return settingsGroup().get<boolean>(ENABLE_LOCAL_CACHE, true);
+  }
+
+  getCacheTtlHours(): number {
+    return settingsGroup().get<number>(CACHE_TTL_HOURS, 24);
+  }
+
   getSettingConfig(): SettingConfigProps {
     return {
       token: this.getTransifyToken(),
       keyPrefix: this.getKeyPrefix(),
       spreadsheetId: this.getGoogleSpreadSheetId(),
       resourceProjectMap: this.getResourceProjectMap(),
+      enableLocalCache: this.getEnableLocalCache(),
+      cacheTtlHours: this.getCacheTtlHours(),
     };
   }
 }

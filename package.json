@@ -19,7 +19,8 @@
     "onStartupFinished",
     "onView:transifySideBar",
     "onCommand:transify.showAddPannel",
-    "onCommand:transify.getTransifyKeys"
+    "onCommand:transify.getTransifyKeys",
+    "onCommand:transify.openTranslationStatus"
   ],
   "main": "./out/src/extension.js",
   "contributes": {
@@ -43,6 +44,10 @@
       {
         "command": "transify.google.configureCredentials",
         "title": "Transify: Config Google Credentials"
+      },
+      {
+        "command": "transify.openTranslationStatus",
+        "title": "Transify: Open Translation Status"
       }
     ],
     "configuration": {
@@ -67,6 +72,17 @@
           "type": "object",
           "default": {},
           "description": "Map resource IDs to project names. Format: {\"resourceId1\": \"project1\", \"resourceId2\": \"project2\"}. Used to generate correct Transify URLs."
+        },
+        "transify.enableLocalCache": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable local translation cache files under .transify-v2."
+        },
+        "transify.cacheTtlHours": {
+          "type": "number",
+          "default": 24,
+          "minimum": 0,
+          "description": "Local cache TTL in hours. Use 0 to force cached files to expire immediately."
         }
       }
     },

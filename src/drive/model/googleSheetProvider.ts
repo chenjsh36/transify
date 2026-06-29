@@ -6,6 +6,16 @@ import { getTransifyResourceUrl } from '../../utils/configuration';
 
 import { DriveAuthenticator } from '../../auth/driveAuthenticator';
 
+export interface TransifySheetEntry {
+  key: string;
+  resourceId: string;
+  resourceUrl: string;
+  content: string;
+  dev: string;
+  updateTime: string;
+  action: string;
+}
+
 export class GoogleSheetProvider {
   constructor(private authenticator: DriveAuthenticator) {}
 
@@ -84,6 +94,49 @@ export class GoogleSheetProvider {
       // TODO (developer) - Handle exception
       throw err;
     }
+  }
+
+  parseResourceIdFromUrl(resourceUrl: string): string {
+    if (!resourceUrl) {
+      return '';
+    }
+    const match = /\/resources\/([^/?#]+)/.exec(resourceUrl);
+    return match?.[1] ?? '';
+  }
+
+  async getTransifySheetEntries({
+    spreadsheetId,
+    sheetTitle,
+  }: {
+    spreadsheetId: string;
+    sheetTitle: string;
+  }): Promise<TransifySheetEntry[]> {
+    const valueRange = `${sheetTitle}!A2:F`;
+    const rows = await this.getValues(spreadsheetId, valueRange);
+    const deduped = new Map<string, TransifySheetEntry>();
+
+    rows.forEach((row: string[]) => {
+      const [key = '', resourceUrl = '', content = '', dev = '', updateTime = '', action = ''] = row;
+      const trimmedKey = key.trim();
+      if (!trimmedKey) {
+        return;
+      }
+      const resourceId = this.parseResourceIdFromUrl(resourceUrl.trim());
+      if (!resourceId) {
+        return;
+      }
+      deduped.set(trimmedKey, {
+        key: trimmedKey,
+        resourceId,
+        resourceUrl: resourceUrl.trim(),
+        content,
+        dev,
+        updateTime,
+        action,
+      });
+    });
+
+    return Array.from(deduped.values());
   }
 
   /**

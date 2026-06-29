@@ -22,6 +22,7 @@ export interface ReqInitTransify extends Message {
   type: 'MSG_REQ_INIT_TRANSIFY';
   payload: {
     language: string;
+    forceRefresh?: boolean;
   }
 }
 

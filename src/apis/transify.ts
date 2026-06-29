@@ -40,7 +40,7 @@ export function reqGetTransifyKeys(
     resource = defaultResource,
     languageId = 1,
     handlerType = 'json',
-    fallback,
+    fallback = 'blank',
   } = params;
   const query = fallback ? `?fallback=${encodeURIComponent(fallback)}` : '';
   return axios({

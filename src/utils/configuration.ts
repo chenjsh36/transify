@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 
 type ConfigurationKey = 'token' | 'keyPrefix';
 
+const DEFAULT_CACHE_TTL_HOURS = 24;
+
 export const getKeyPrefixFromSetting = (): string => {
   const config = vscode.workspace.getConfiguration('transify').get('keyPrefix') as string;
   return config;
@@ -13,6 +15,23 @@ export const getKeyPrefixFromSetting = (): string => {
 export const getResourceProjectMap = (): Record<string, string> => {
   const config = vscode.workspace.getConfiguration('transify').get('resourceProjectMap') as Record<string, string> | undefined;
   return config || {};
+};
+
+export const getEnableLocalCache = (): boolean => {
+  const config = vscode.workspace
+    .getConfiguration('transify')
+    .get('enableLocalCache') as boolean | undefined;
+  return config ?? true;
+};
+
+export const getCacheTtlHours = (): number => {
+  const config = vscode.workspace
+    .getConfiguration('transify')
+    .get('cacheTtlHours') as number | undefined;
+  if (typeof config !== 'number' || Number.isNaN(config)) {
+    return DEFAULT_CACHE_TTL_HOURS;
+  }
+  return config;
 };
 
 /**

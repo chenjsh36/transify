@@ -61,6 +61,8 @@ export interface GetSettingConfigDoneMessage extends Message {
     keyPrefix?: string;
     spreadsheetId?: string;
     resourceProjectMap?: Record<string, string>;
+    enableLocalCache?: boolean;
+    cacheTtlHours?: number;
   }
 }
 

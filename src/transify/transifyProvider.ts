@@ -14,6 +14,7 @@ import {
 import * as utils from '../utils';
 import { getKeyPrefixFromSetting, getResourceProjectMap } from '../utils/configuration';
 import { DEFAULT_LANGUAGE_CODE, getLanguageIdByCode, LanguageCode } from '../constants/language';
+import { TransifyLocalCache } from './localCache';
 
 export interface TransifyMap {
   resource: {
@@ -56,6 +57,7 @@ export class TransifyProvider {
     resource: {},
     collection: {},
   };
+  private localCache = new TransifyLocalCache();
 
   public translatorConfigMap: TranslatorConfigMap = {};
 
@@ -137,7 +139,189 @@ export class TransifyProvider {
     };
   }
 
-  public async initTransify(forceUpdate?: boolean, language?: string) {
+  private mergeErrorMessages(...messages: Array<string | undefined>) {
+    return messages.filter(Boolean).join(' ');
+  }
+
+  private normalizeCollectionTranslation(keyMap: Translation): TransifyKeyMap {
+    const parsedCollection: TransifyKeyMap = {};
+    Object.keys(keyMap ?? {}).forEach((key: string) => {
+      const content = (keyMap as any)[key];
+      if (typeof content === 'object') {
+        parsedCollection[key] = content?.one ?? '';
+        return;
+      }
+      parsedCollection[key] = content;
+    });
+    return parsedCollection;
+  }
+
+  private async fetchRemoteResources(resourceIds: string[], language: LanguageCode = this.currentLanguage): Promise<{
+    parsedResources: Record<string, TransifyKeyMap>;
+    errorMessage: string;
+  }> {
+    if (!resourceIds.length) {
+      return {
+        parsedResources: {},
+        errorMessage: '',
+      };
+    }
+
+    const settled = await Promise.all(
+      resourceIds.map(async (resourceId: string) => {
+        try {
+          const res = await reqGetTransifyKeys({
+            resource: resourceId,
+            languageId: getLanguageIdByCode(language),
+          });
+          return { resourceId, res };
+        } catch (error: any) {
+          return { resourceId, error };
+        }
+      })
+    );
+
+    const parsedResources: Record<string, TransifyKeyMap> = {};
+    const errors: string[] = [];
+
+    settled.forEach(({ resourceId, res, error }) => {
+      if (res?.status && res.status >= 200 && res.status < 300) {
+        parsedResources[resourceId] = res?.data ?? {};
+        return;
+      }
+      errors.push(error?.message || `Get resource [${resourceId}] transify keys failed.`);
+    });
+
+    return {
+      parsedResources,
+      errorMessage: errors.join(' '),
+    };
+  }
+
+  private async fetchRemoteCollections(collectionIds: string[]): Promise<{
+    parsedCollections: Record<string, TransifyKeyMap>;
+    errorMessage: string;
+  }> {
+    if (!collectionIds.length) {
+      return {
+        parsedCollections: {},
+        errorMessage: '',
+      };
+    }
+
+    const settled = await Promise.all(
+      collectionIds.map(async (collectionId: string) => {
+        try {
+          const res = await reqGetUtmCollectionTranslations({
+            collectionId,
+            languageCode: this.currentLanguage,
+            environment: 'nonlive',
+            cdnPrefix: 'tsp-default',
+          });
+          return { collectionId, res };
+        } catch (error: any) {
+          return { collectionId, error };
+        }
+      })
+    );
+
+    const parsedCollections: Record<string, TransifyKeyMap> = {};
+    const errors: string[] = [];
+
+    settled.forEach(({ collectionId, res, error }) => {
+      if (res?.status && res.status >= 200 && res.status < 300) {
+        parsedCollections[collectionId] = this.normalizeCollectionTranslation(
+          (res?.data ?? {}) as Translation
+        );
+        return;
+      }
+      errors.push(error?.message || `Get collection [${collectionId}] translations failed.`);
+    });
+
+    return {
+      parsedCollections,
+      errorMessage: errors.join(' '),
+    };
+  }
+
+  private async loadResourcesWithCache(
+    resourceIds: string[],
+    forceRefresh = false,
+    language: LanguageCode = this.currentLanguage
+  ): Promise<{ parsedResources: Record<string, TransifyKeyMap>; success: boolean; errorMessage: string }> {
+    const parsedResources: Record<string, TransifyKeyMap> = {};
+    let fetchIds = [...resourceIds];
+
+    if (!forceRefresh && resourceIds.length) {
+      const cachedResources = await this.localCache.readResourceCaches(resourceIds, language);
+      fetchIds = [];
+      resourceIds.forEach(resourceId => {
+        const cached = cachedResources[resourceId];
+        if (cached?.data) {
+          parsedResources[resourceId] = cached.data;
+        }
+        if (!cached || cached.status !== 'fresh') {
+          fetchIds.push(resourceId);
+        }
+      });
+    }
+
+    let errorMessage = '';
+    if (fetchIds.length) {
+      const remoteResult = await this.fetchRemoteResources(fetchIds, language);
+      if (Object.keys(remoteResult.parsedResources).length) {
+        Object.assign(parsedResources, remoteResult.parsedResources);
+        await this.localCache.writeResourceCaches(language, remoteResult.parsedResources);
+      }
+      errorMessage = remoteResult.errorMessage;
+    }
+
+    return {
+      parsedResources,
+      success: resourceIds.length === 0 || Object.keys(parsedResources).length > 0,
+      errorMessage,
+    };
+  }
+
+  private async loadCollectionsWithCache(
+    collectionIds: string[],
+    forceRefresh = false
+  ): Promise<{ parsedCollections: Record<string, TransifyKeyMap>; success: boolean; errorMessage: string }> {
+    const parsedCollections: Record<string, TransifyKeyMap> = {};
+    let fetchIds = [...collectionIds];
+
+    if (!forceRefresh && collectionIds.length) {
+      const cachedCollections = await this.localCache.readCollectionCaches(collectionIds, this.currentLanguage);
+      fetchIds = [];
+      collectionIds.forEach(collectionId => {
+        const cached = cachedCollections[collectionId];
+        if (cached?.data) {
+          parsedCollections[collectionId] = cached.data;
+        }
+        if (!cached || cached.status !== 'fresh') {
+          fetchIds.push(collectionId);
+        }
+      });
+    }
+
+    let errorMessage = '';
+    if (fetchIds.length) {
+      const remoteResult = await this.fetchRemoteCollections(fetchIds);
+      if (Object.keys(remoteResult.parsedCollections).length) {
+        Object.assign(parsedCollections, remoteResult.parsedCollections);
+        await this.localCache.writeCollectionCaches(this.currentLanguage, remoteResult.parsedCollections);
+      }
+      errorMessage = remoteResult.errorMessage;
+    }
+
+    return {
+      parsedCollections,
+      success: collectionIds.length === 0 || Object.keys(parsedCollections).length > 0,
+      errorMessage,
+    };
+  }
+
+  public async initTransify(forceUpdate?: boolean, language?: string, forceRefresh?: boolean) {
     let success = true;
     let errorMessage = '';
     this.currentLanguage = (language as LanguageCode) ?? this.currentLanguage;
@@ -156,6 +340,7 @@ export class TransifyProvider {
       if (success) {
         const res = await this.getCollectionsAndResources({
           translatorConfig: this.currentTranslatorConfig,
+          forceRefresh,
         });
         success = res.success;
         errorMessage = res.errorMessage;
@@ -170,13 +355,14 @@ export class TransifyProvider {
     };
   }
 
-  public async updateCurrentTranslatorConfig(currentTranslatorConfigPath: string) {
+  public async updateCurrentTranslatorConfig(currentTranslatorConfigPath: string, forceRefresh?: boolean) {
     this.resetTransifyMap();
     this.currentTranslatorConfigPath = currentTranslatorConfigPath;
     this.currentTranslatorConfig = this.translatorConfigMap[currentTranslatorConfigPath];
 
     const res = await this.getCollectionsAndResources({
       translatorConfig: this.currentTranslatorConfig,
+      forceRefresh,
     });
     const success = res.success;
     const errorMessage = res.errorMessage;
@@ -504,11 +690,12 @@ export class TransifyProvider {
 
   public async getCollectionsAndResources({
     translatorConfig,
+    forceRefresh = false,
   }: {
     translatorConfig: TranslatorConfig;
+    forceRefresh?: boolean;
   }) {
     let success = false;
-    let errorMessage = '';
 
     const {
       resources,
@@ -519,8 +706,6 @@ export class TransifyProvider {
       utmLazyCollections,
     } = translatorConfig;
 
-    const parsedCollections: { [id: string]: TransifyKeyMap } = {};
-    const parsedResources: { [id: string]: TransifyKeyMap } = {};
     const allResources = Array.from(
       new Set([...(resources ?? []), ...(lazyResources ?? [])].filter(Boolean))
     );
@@ -533,74 +718,35 @@ export class TransifyProvider {
       ].filter(Boolean))
     );
 
-    if (allResources.length) {
-      try {
-        const resourceResponses = await Promise.all(
-          allResources.map((resourceId: string) =>
-            reqGetTransifyKeys({
-              resource: resourceId,
-              languageId: getLanguageIdByCode(this.currentLanguage),
-            })
-          )
-        );
-        resourceResponses.forEach((res, idx) => {
-          const resourceId = allResources[idx];
-          if (res?.status && res?.status >= 200 && res?.status < 300) {
-            parsedResources[resourceId] = res?.data ?? {};
-          }
-        });
-        success = true;
-      } catch (e: any) {
-        errorMessage = e?.message || 'Req transify resource keys failed.';
-      }
-    }
-
-    if (allUtmCollections.length) {
-      try {
-        const utmResponses = await Promise.all(
-          allUtmCollections.map((collectionId: string) =>
-            reqGetUtmCollectionTranslations({
-              collectionId,
-              languageCode: this.currentLanguage,
-              environment: 'nonlive',
-              cdnPrefix: 'tsp-default',
-            })
-          )
-        );
-
-        utmResponses.forEach((r, idx) => {
-          const collectionId = allUtmCollections[idx];
-          const keyMap = (r?.data ?? {}) as Translation;
-          parsedCollections[collectionId] = parsedCollections[collectionId] ?? {};
-          Object.keys(keyMap ?? {}).forEach((key: string) => {
-            const content = (keyMap as any)[key];
-            if (typeof content === 'object') {
-              parsedCollections[collectionId][key] = content?.one ?? '';
-              return;
-            }
-            parsedCollections[collectionId][key] = content;
-          });
-        });
-        success = true;
-      } catch (e: any) {
-        if (!success) success = false;
-        errorMessage = e?.message || 'Req utm collection translations failed.';
-      }
-    }
+    const resourceResult = await this.loadResourcesWithCache(allResources, forceRefresh, this.currentLanguage);
+    const collectionResult = await this.loadCollectionsWithCache(allUtmCollections, forceRefresh);
 
     this.transifyMap.collection = {
       ...this.transifyMap.collection,
-      ...parsedCollections,
+      ...collectionResult.parsedCollections,
     };
 
     this.transifyMap.resource = {
       ...this.transifyMap.resource,
-      ...parsedResources,
+      ...resourceResult.parsedResources,
     };
+
+    success =
+      (!allResources.length && !allUtmCollections.length) ||
+      resourceResult.success ||
+      collectionResult.success;
+
+    const combinedErrorMessage = this.mergeErrorMessages(
+      resourceResult.errorMessage,
+      collectionResult.errorMessage
+    );
+    if (success && combinedErrorMessage) {
+      vscode.window.showWarningMessage(combinedErrorMessage);
+    }
 
     return {
       success,
-      errorMessage,
+      errorMessage: combinedErrorMessage,
       transifyMap: this.transifyMap,
     };
   }
@@ -633,33 +779,55 @@ export class TransifyProvider {
     utils.showMessage(
       `[${addSuccess ? 'Success' : 'Failed'}] ${action} transify key [${Object.keys(transifyKeyMap)}] .`
     );
+
+    if (addSuccess) {
+      const refreshResult = await this.getTransifyKeys({
+        resource,
+        forceRefresh: true,
+      });
+      if (!refreshResult.success && refreshResult.errorMessage) {
+        errorMessage = this.mergeErrorMessages(
+          errorMessage,
+          `Remote refresh failed after ${action.toLowerCase()}: ${refreshResult.errorMessage}`
+        );
+        vscode.window.showWarningMessage(errorMessage);
+      }
+    }
+
     return {
       success: addSuccess,
       errorMessage,
     };
   }
 
-  public async getTransifyKeys({ resource }: { resource: string }) {
-    let success = false;
-    let errorMessage = '';
-    try {
-      const res = await reqGetTransifyKeys({
-        resource,
-        languageId: getLanguageIdByCode(this.currentLanguage),
-      });
-      if (res?.status && res?.status >= 200 && res?.status < 300) {
-        // 请求成功
-        this.updateTransifyMap(resource, res?.data ?? {});
-        success = true;
-      }
-    } catch (e: any) {
-      errorMessage = e?.message || `Get resource [${resource}] transify keys failed.`;
-      vscode.window.showErrorMessage(`Failed to get transify keys from resource [${resource}]: ${errorMessage}`);
+  public async getTransifyKeys({ resource, forceRefresh = false }: { resource: string; forceRefresh?: boolean }) {
+    const result = await this.loadResourcesWithCache([resource], forceRefresh, this.currentLanguage);
+    if (result.parsedResources[resource]) {
+      this.updateTransifyMap(resource, result.parsedResources[resource]);
+    }
+    if (!result.success && result.errorMessage) {
+      vscode.window.showErrorMessage(
+        `Failed to get transify keys from resource [${resource}]: ${result.errorMessage}`
+      );
+    } else if (result.errorMessage) {
+      vscode.window.showWarningMessage(result.errorMessage);
     }
     return {
-      success,
-      errorMessage,
+      success: result.success,
+      errorMessage: result.errorMessage,
       transifyMap: this.transifyMap,
     };
+  }
+
+  public async getResourceTranslationsByLanguage({
+    resourceIds,
+    language,
+    forceRefresh = false,
+  }: {
+    resourceIds: string[];
+    language: LanguageCode;
+    forceRefresh?: boolean;
+  }) {
+    return this.loadResourcesWithCache(resourceIds, forceRefresh, language);
   }
 }

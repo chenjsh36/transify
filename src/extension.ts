@@ -10,8 +10,12 @@ import * as Commands from './constants/commands';
 import { TransifyProvider } from './transify/transifyProvider';
 import { execCommand, getJiraIdFromCurrentBranch } from './utils/command';
 import { TsHoverProvider } from './providers/HoverProvider';
+import { TranslationStatusProvider } from './transify/translationStatusProvider';
+import { TranslationStatusPanel } from './views/editor/TranslationStatusPanel';
+import { DriveExtensionSettings } from './driveExtensionSettings';
 
 export function activate(context: vscode.ExtensionContext) {
+  const driveExtensionSettings = new DriveExtensionSettings();
   const credentialsManager = new CredentialsManager(context);
   const driveAuthenticator = new DriveAuthenticator(credentialsManager);
   const credentialsConfigurator = new CredentialsConfigurator(driveAuthenticator);
@@ -26,6 +30,11 @@ export function activate(context: vscode.ExtensionContext) {
     credentialsConfigurator
   );
   const tsHoverProvider = new TsHoverProvider(transifyProvider);
+  const translationStatusProvider = new TranslationStatusProvider(
+    transifyProvider,
+    googleSheetProvider,
+    driveExtensionSettings
+  );
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(TransifySider.viewType, siderBarProvider, {
@@ -52,6 +61,12 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand(Commands.CONFIGURE_CREDENTIALS_COMMAND, () => {
       credentialsConfigurator.configureCredentials();
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(Commands.OPEN_TRANSLATION_STATUS, () => {
+      TranslationStatusPanel.show(context, translationStatusProvider);
     })
   );
 

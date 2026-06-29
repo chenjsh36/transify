@@ -96,6 +96,13 @@ export type TransifyLanguage = typeof TRANSIFY_LANGUAGES[number];
 export type LanguageCode = TransifyLanguage['code'];
 
 export const DEFAULT_LANGUAGE_CODE: LanguageCode = 'en';
+export const SORTED_TRANSIFY_LANGUAGES = [...TRANSIFY_LANGUAGES].sort((a, b) => {
+  const labelCompare = a.label.localeCompare(b.label, undefined, { sensitivity: 'base' });
+  if (labelCompare !== 0) {
+    return labelCompare;
+  }
+  return a.code.localeCompare(b.code, undefined, { sensitivity: 'base' });
+});
 
 export const getLanguageByCode = (code: string): TransifyLanguage | undefined => {
   return TRANSIFY_LANGUAGES.find(item => item.code === code);

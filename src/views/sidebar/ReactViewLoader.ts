@@ -1,5 +1,4 @@
 import * as vscode from 'vscode';
-import * as utils from '../../utils';
 import * as MsgFromWebview from '../../constants/messageFromWebview';
 import {
   AddTransifyDoneMessage,
@@ -22,6 +21,7 @@ import { GoogleSheetProvider } from '../../drive/model/googleSheetProvider';
 import { DriveExtensionSettings } from '../../driveExtensionSettings';
 import { getJiraIdFromCurrentBranch } from '../../utils/command';
 import { CredentialsConfigurator } from '../../credentialsConfigurator';
+import { getReactWebviewHtml } from '../shared/getReactWebviewHtml';
 import {
   ReqCheckGoogleCredentialsMessage,
   ReqConfigureGoogleCredentialsMessage,
@@ -197,8 +197,8 @@ export class TransifySider implements vscode.WebviewViewProvider {
    */
   public async msgReqInitTransify(data: ReqInitTransify) {
     const { reqId, payload } = data;
-    const { language } = payload;
-    const { success, errorMessage } = await this.transifyProvider.initTransify(true, language);
+    const { language, forceRefresh } = payload;
+    const { success, errorMessage } = await this.transifyProvider.initTransify(true, language, forceRefresh);
     const message: GetTransifyDoneMessage = {
       reqId,
       type: 'MSG_GET_TRANSIFY_DONE',
@@ -417,26 +417,11 @@ export class TransifySider implements vscode.WebviewViewProvider {
   }
 
   private _getHtmlForWebview(webview: vscode.Webview) {
-    const extensionUri = this._extensionUri;
-    const bundleScriptPath = utils.getUri(webview, extensionUri, ['out', 'app', 'bundle.js']);
-    // const cssPath = utils.getUri(webview, extensionUri, ['webview-ui', 'antd.min.css']);
-    // const cssPath = utils.getUri(webview, extensionUri, ['webview-ui', 'antd.dark.min.css']);
-    // <link rel="stylesheet" type="text/css" href="${cssPath}">
-
-    return `<!DOCTYPE html>
-			<html lang="en">
-			<head>
-				<meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Transify hello</title>
-			</head>
-			<body>
-        <div id="root"></div>
-        <script>
-          const vscode = acquireVsCodeApi();
-        </script>
-        <script src="${bundleScriptPath}"></script>    
-			</body>
-			</html>`;
+    return getReactWebviewHtml({
+      webview,
+      extensionUri: this._extensionUri,
+      scriptPath: ['out', 'app', 'sidebar.js'],
+      title: 'Transify Tool',
+    });
   }
 }
