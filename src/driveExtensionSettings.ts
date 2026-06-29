@@ -8,6 +8,7 @@ const RESOURCE_PROJECT_MAP = 'resourceProjectMap';
 const MISSING_CREDENTIALS = 'alertMissingCredentials';
 const ENABLE_LOCAL_CACHE = 'enableLocalCache';
 const CACHE_TTL_HOURS = 'cacheTtlHours';
+const TRANSLATION_STATUS_DEFAULT_LANGUAGE_CODES = 'translationStatusDefaultLanguageCodes';
 
 export interface SettingConfigProps {
   token?: string;
@@ -16,6 +17,7 @@ export interface SettingConfigProps {
   resourceProjectMap?: Record<string, string>;
   enableLocalCache?: boolean;
   cacheTtlHours?: number;
+  translationStatusDefaultLanguageCodes?: string[];
 }
 
 export class DriveExtensionSettings {
@@ -51,6 +53,18 @@ export class DriveExtensionSettings {
     return settingsGroup().get<number>(CACHE_TTL_HOURS, 24);
   }
 
+  getTranslationStatusDefaultLanguageCodes(): string[] {
+    return settingsGroup().get<string[]>(TRANSLATION_STATUS_DEFAULT_LANGUAGE_CODES, []);
+  }
+
+  updateTranslationStatusDefaultLanguageCodes(value: string[]): Thenable<void> {
+    return settingsGroup().update(
+      TRANSLATION_STATUS_DEFAULT_LANGUAGE_CODES,
+      value,
+      ConfigurationTarget.Workspace
+    );
+  }
+
   getSettingConfig(): SettingConfigProps {
     return {
       token: this.getTransifyToken(),
@@ -59,6 +73,7 @@ export class DriveExtensionSettings {
       resourceProjectMap: this.getResourceProjectMap(),
       enableLocalCache: this.getEnableLocalCache(),
       cacheTtlHours: this.getCacheTtlHours(),
+      translationStatusDefaultLanguageCodes: this.getTranslationStatusDefaultLanguageCodes(),
     };
   }
 }

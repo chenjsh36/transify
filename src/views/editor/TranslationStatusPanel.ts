@@ -1,19 +1,18 @@
 import * as vscode from 'vscode';
 import { TranslationStatusProvider } from '../../transify/translationStatusProvider';
 import { getReactWebviewHtml } from '../shared/getReactWebviewHtml';
+import { DriveExtensionSettings } from '../../driveExtensionSettings';
 
 export class TranslationStatusPanel {
   private static currentPanel?: TranslationStatusPanel;
   private readonly panel: vscode.WebviewPanel;
   private readonly disposables: vscode.Disposable[] = [];
   private isReady = false;
+  private readonly settings = new DriveExtensionSettings();
 
   public static show(context: vscode.ExtensionContext, provider: TranslationStatusProvider) {
     if (TranslationStatusPanel.currentPanel) {
       TranslationStatusPanel.currentPanel.panel.reveal(vscode.ViewColumn.One);
-      if (TranslationStatusPanel.currentPanel.isReady) {
-        TranslationStatusPanel.currentPanel.refresh(false);
-      }
       return;
     }
 
@@ -47,12 +46,34 @@ export class TranslationStatusPanel {
       async message => {
         if (message?.type === 'ready') {
           this.isReady = true;
-          await this.refresh(false);
+          await this.refresh({ forceRefresh: false });
           return;
         }
 
         if (message?.type === 'refresh') {
-          await this.refresh(Boolean(message.forceRefresh));
+          await this.refresh({
+            forceRefresh: Boolean(message.forceRefresh),
+            sheetTitleOverride: message.sheetTitle,
+            languageCodes: message.languageCodes,
+          });
+          return;
+        }
+
+        if (message?.type === 'saveDefaultLanguages') {
+          await this.settings.updateTranslationStatusDefaultLanguageCodes(message.languageCodes ?? []);
+          this.panel.webview.postMessage({
+            type: 'defaultLanguagesSaved',
+            languageCodes: message.languageCodes ?? [],
+          });
+          vscode.window.showInformationMessage('Saved default translation status languages to workspace settings.');
+          return;
+        }
+
+        if (message?.type === 'openDefaultLanguagesSetting') {
+          await vscode.commands.executeCommand(
+            'workbench.action.openSettings',
+            'transify.translationStatusDefaultLanguageCodes'
+          );
         }
       },
       null,
@@ -60,10 +81,26 @@ export class TranslationStatusPanel {
     );
   }
 
-  private async refresh(forceRefresh: boolean) {
-    this.panel.webview.postMessage({ type: 'loading', forceRefresh });
+  private async refresh({
+    forceRefresh,
+    sheetTitleOverride,
+    languageCodes,
+  }: {
+    forceRefresh: boolean;
+    sheetTitleOverride?: string;
+    languageCodes?: string[];
+  }) {
+    this.panel.webview.postMessage({
+      type: 'loading',
+      forceRefresh,
+      message: forceRefresh ? 'Refreshing latest translations...' : 'Loading translation status...',
+    });
     try {
-      const payload = await this.provider.buildTranslationStatus({ forceRefresh });
+      const payload = await this.provider.buildTranslationStatus({
+        forceRefresh,
+        sheetTitleOverride,
+        languageCodes,
+      });
       this.panel.webview.postMessage({ type: 'data', payload });
     } catch (error: any) {
       this.panel.webview.postMessage({

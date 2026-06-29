@@ -83,6 +83,14 @@
           "default": 24,
           "minimum": 0,
           "description": "Local cache TTL in hours. Use 0 to force cached files to expire immediately."
+        },
+        "transify.translationStatusDefaultLanguageCodes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "description": "Default language codes checked in Transify Translation Status. Leave empty to check all languages."
         }
       }
     },

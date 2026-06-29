@@ -63,6 +63,7 @@ export interface GetSettingConfigDoneMessage extends Message {
     resourceProjectMap?: Record<string, string>;
     enableLocalCache?: boolean;
     cacheTtlHours?: number;
+    translationStatusDefaultLanguageCodes?: string[];
   }
 }
 

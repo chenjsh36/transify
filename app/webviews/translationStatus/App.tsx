@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Empty, Input, Spin } from 'antd';
-import { ReloadOutlined, SearchOutlined, SyncOutlined } from '@ant-design/icons';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, Button, Checkbox, Empty, Input, Select, Spin } from 'antd';
+import { ReloadOutlined, SaveOutlined, SearchOutlined, SettingOutlined, UndoOutlined } from '@ant-design/icons';
 import {
+  TranslationLanguageStatus,
   TranslationStatusIncomingMessage,
-  TranslationStatusItem,
   TranslationStatusOutgoingMessage,
   TranslationStatusPayload,
 } from './types';
+import { LanguageCode } from '../../../src/constants/language';
+import { LanguagePillList } from './components/LanguagePillList';
 import './styles.css';
 
 const SUMMARY_CARDS: Array<{
@@ -19,7 +21,7 @@ const SUMMARY_CARDS: Array<{
   { label: 'Untranslated', key: 'untranslatedKeys' },
 ];
 
-const matchesKeyword = (item: TranslationStatusItem, keyword: string) => {
+const matchesKeyword = (item: TranslationStatusPayload['items'][number], keyword: string) => {
   if (!keyword) {
     return true;
   }
@@ -39,13 +41,40 @@ const matchesKeyword = (item: TranslationStatusItem, keyword: string) => {
   return haystack.includes(keyword);
 };
 
+interface PersistedViewState {
+  sheetTitleInput?: string;
+  selectedLanguageCodes?: LanguageCode[];
+  search?: string;
+  onlyIncomplete?: boolean;
+}
+
+const restoredState = (vscode.getState() || {}) as PersistedViewState;
+const hasRestoredControls =
+  Object.prototype.hasOwnProperty.call(restoredState, 'sheetTitleInput') ||
+  Object.prototype.hasOwnProperty.call(restoredState, 'selectedLanguageCodes');
+
 export const App = () => {
   const [payload, setPayload] = useState<TranslationStatusPayload | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
-  const [search, setSearch] = useState('');
-  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [search, setSearch] = useState(restoredState.search ?? '');
+  const [onlyIncomplete, setOnlyIncomplete] = useState(restoredState.onlyIncomplete ?? false);
   const [loading, setLoading] = useState(true);
   const [loadingMessage, setLoadingMessage] = useState('Loading translation status...');
+  const [sheetTitleInput, setSheetTitleInput] = useState(restoredState.sheetTitleInput ?? '');
+  const [selectedLanguageCodes, setSelectedLanguageCodes] = useState<LanguageCode[]>(
+    restoredState.selectedLanguageCodes ?? []
+  );
+  const [controlsHydrated, setControlsHydrated] = useState(hasRestoredControls);
+
+  useEffect(() => {
+    vscode.setState({
+      sheetTitleInput,
+      selectedLanguageCodes,
+      search,
+      onlyIncomplete,
+    } as PersistedViewState);
+  }, [sheetTitleInput, selectedLanguageCodes, search, onlyIncomplete]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent<TranslationStatusIncomingMessage>) => {
@@ -56,22 +85,31 @@ export const App = () => {
 
       switch (message.type) {
         case 'loading':
-          setPayload(null);
           setLoading(true);
           setErrorMessage('');
-          setLoadingMessage(
-            message.forceRefresh ? 'Refreshing Google Sheet and remote translations...' : 'Loading translation status...'
-          );
+          setStatusMessage('');
+          setLoadingMessage(message.message);
           return;
         case 'data':
           setPayload(message.payload);
           setErrorMessage('');
           setLoading(false);
+          if (!controlsHydrated) {
+            setSheetTitleInput(message.payload.sheetTitle);
+            setSelectedLanguageCodes(message.payload.selectedLanguageCodes);
+            setControlsHydrated(true);
+          }
           return;
         case 'error':
-          setPayload(null);
           setErrorMessage(message.message);
           setLoading(false);
+          return;
+        case 'defaultLanguagesSaved':
+          setStatusMessage(
+            message.languageCodes.length
+              ? `Saved ${message.languageCodes.length} default language(s) to workspace settings.`
+              : 'Saved default languages: all languages.'
+          );
           return;
       }
     };
@@ -85,10 +123,42 @@ export const App = () => {
     };
   }, []);
 
+  const availableLanguages = payload?.languages ?? [];
+  const effectiveSheetTitle = sheetTitleInput.trim() || payload?.suggestedSheetTitle || payload?.sheetTitle || '';
+  const selectedLanguageSummary = selectedLanguageCodes.length
+    ? `${selectedLanguageCodes.length} selected`
+    : 'All languages';
+
   const postRefresh = (forceRefresh: boolean) => {
+    if (!effectiveSheetTitle) {
+      setErrorMessage('Sheet title is required. Please select a project or enter a sheet title.');
+      return;
+    }
+
+    if (!sheetTitleInput.trim()) {
+      setSheetTitleInput(effectiveSheetTitle);
+    }
+
     const message: TranslationStatusOutgoingMessage = {
       type: 'refresh',
       forceRefresh,
+      sheetTitle: effectiveSheetTitle,
+      languageCodes: selectedLanguageCodes,
+    };
+    vscode.postMessage(message);
+  };
+
+  const handleSaveDefaultLanguages = () => {
+    const message: TranslationStatusOutgoingMessage = {
+      type: 'saveDefaultLanguages',
+      languageCodes: selectedLanguageCodes,
+    };
+    vscode.postMessage(message);
+  };
+
+  const handleOpenDefaultLanguagesSetting = () => {
+    const message: TranslationStatusOutgoingMessage = {
+      type: 'openDefaultLanguagesSetting',
     };
     vscode.postMessage(message);
   };
@@ -103,14 +173,20 @@ export const App = () => {
       })
     : [];
 
+  const languageOptions = useMemo(
+    () =>
+      availableLanguages.map(language => ({
+        label: language.label,
+        value: language.code,
+      })),
+    [availableLanguages]
+  );
+
   return (
     <div className="translation-status-page">
       <div className="translation-status-toolbar">
-        <Button icon={<ReloadOutlined />} onClick={() => postRefresh(false)} disabled={loading}>
-          Refresh Sheet + Cache
-        </Button>
-        <Button icon={<SyncOutlined />} onClick={() => postRefresh(true)} disabled={loading}>
-          Force Refresh Remote
+        <Button icon={<ReloadOutlined />} onClick={() => postRefresh(true)} disabled={loading}>
+          Refresh Latest
         </Button>
         <Input
           allowClear
@@ -124,12 +200,62 @@ export const App = () => {
         </Checkbox>
       </div>
 
+      <div className="translation-status-toolbar translation-status-toolbar-secondary">
+        <Input
+          value={sheetTitleInput}
+          onChange={event => setSheetTitleInput(event.target.value)}
+          placeholder={payload?.suggestedSheetTitle || 'Sheet title'}
+          className="translation-status-sheet-input"
+        />
+        <Button
+          icon={<UndoOutlined />}
+          onClick={() => setSheetTitleInput(payload?.suggestedSheetTitle || '')}
+          disabled={!payload?.suggestedSheetTitle || loading}
+        >
+          Use Current Project
+        </Button>
+        <Select<LanguageCode[]>
+          mode="multiple"
+          allowClear
+          value={selectedLanguageCodes}
+          options={languageOptions}
+          placeholder="No language selected means all languages"
+          className="translation-status-language-select"
+          optionFilterProp="label"
+          maxTagCount="responsive"
+          onChange={values => setSelectedLanguageCodes(values as LanguageCode[])}
+          disabled={loading || !availableLanguages.length}
+        />
+      </div>
+
+      <div className="translation-status-toolbar translation-status-toolbar-tertiary">
+        <span className="translation-status-muted">
+          Edit sheet title or languages, then click <strong>Refresh Latest</strong>. Current scope: {selectedLanguageSummary}.
+        </span>
+        <Button
+          icon={<SaveOutlined />}
+          size="small"
+          onClick={handleSaveDefaultLanguages}
+          disabled={loading}
+        >
+          Set as Default
+        </Button>
+        <Button
+          icon={<SettingOutlined />}
+          size="small"
+          onClick={handleOpenDefaultLanguagesSetting}
+        >
+          Open Settings
+        </Button>
+      </div>
+
       {payload && (
         <div className="translation-status-meta">
-          Branch: {payload.branchName} | Jira: {payload.jiraId} | Sheet: {payload.sheetTitle} | Visible Keys: {items.length}
+          Branch: {payload.branchName || '-'} | Jira: {payload.jiraId || '-'} | Sheet: {payload.sheetTitle} | Visible Keys: {items.length}
         </div>
       )}
 
+      {statusMessage && <Alert message={statusMessage} type="success" showIcon closable onClose={() => setStatusMessage('')} />}
       {errorMessage && <Alert message={errorMessage} type="error" showIcon />}
 
       {payload && (
@@ -144,7 +270,7 @@ export const App = () => {
       )}
 
       <div className="translation-status-content">
-        {loading ? (
+        {loading && !payload ? (
           <div className="translation-status-empty translation-status-loading">
             <Spin tip={loadingMessage} />
           </div>
@@ -152,87 +278,71 @@ export const App = () => {
           <div className="translation-status-empty">
             <Empty description="No translation status data yet" />
           </div>
-        ) : items.length === 0 ? (
-          <div className="translation-status-empty">
-            <Empty description="No matching keys" />
-          </div>
         ) : (
-          <table className="translation-status-table">
-            <thead>
-              <tr>
-                <th>Key</th>
-                <th>Resource</th>
-                <th>Content</th>
-                <th>Coverage</th>
-                <th>Translated Languages</th>
-                <th>Missing Languages</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map(item => {
-                const translatedStatuses = item.statuses.filter(status => status.translated);
-                const missingStatuses = item.statuses.filter(status => !status.translated);
-
-                return (
-                  <tr key={`${item.resourceId}:${item.key}`}>
-                    <td>
-                      <div className="translation-status-key">{item.key}</div>
-                      <div className="translation-status-muted">
-                        {item.dev || '-'} {item.updateTime || ''}
-                      </div>
-                    </td>
-                    <td>
-                      <a
-                        className="translation-status-link"
-                        href={item.resourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {item.resourceId}
-                      </a>
-                    </td>
-                    <td className="translation-status-content-cell">{item.content || '-'}</td>
-                    <td>
-                      {item.translatedCount} / {item.statuses.length}
-                    </td>
-                    <td>
-                      <div className="translation-status-pills">
-                        {translatedStatuses.length ? (
-                          translatedStatuses.map(status => (
-                            <span
-                              key={`${item.resourceId}:${item.key}:${status.code}`}
-                              className="translation-status-pill done"
-                              title={status.value}
-                            >
-                              {status.label}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="translation-status-muted">-</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="translation-status-pills">
-                        {missingStatuses.length ? (
-                          missingStatuses.map(status => (
-                            <span
-                              key={`${item.resourceId}:${item.key}:${status.code}`}
-                              className="translation-status-pill missing"
-                            >
-                              {status.label}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="translation-status-muted">-</span>
-                        )}
-                      </div>
-                    </td>
+          <Spin spinning={loading} tip={loadingMessage}>
+            {items.length === 0 ? (
+              <div className="translation-status-empty">
+                <Empty description="No matching keys" />
+              </div>
+            ) : (
+              <table className="translation-status-table">
+                <thead>
+                  <tr>
+                    <th>Key</th>
+                    <th>Resource</th>
+                    <th>Content</th>
+                    <th>Coverage</th>
+                    <th>Translated Languages</th>
+                    <th>Missing Languages</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {items.map(item => {
+                    const translatedStatuses = item.statuses.filter(status => status.translated);
+                    const missingStatuses = item.statuses.filter(status => !status.translated);
+
+                    return (
+                      <tr key={`${item.resourceId}:${item.key}`}>
+                        <td>
+                          <div className="translation-status-key">{item.key}</div>
+                          <div className="translation-status-muted">
+                            {item.dev || '-'} {item.updateTime || ''}
+                          </div>
+                        </td>
+                        <td>
+                          <a
+                            className="translation-status-link"
+                            href={item.resourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {item.resourceId}
+                          </a>
+                        </td>
+                        <td className="translation-status-content-cell">{item.content || '-'}</td>
+                        <td>
+                          {item.translatedCount} / {item.statuses.length}
+                        </td>
+                        <td>
+                          <LanguagePillList
+                            statuses={translatedStatuses as TranslationLanguageStatus[]}
+                            variant="done"
+                            showValuePopover
+                          />
+                        </td>
+                        <td>
+                          <LanguagePillList
+                            statuses={missingStatuses as TranslationLanguageStatus[]}
+                            variant="missing"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </Spin>
         )}
       </div>
     </div>

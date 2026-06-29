@@ -14,6 +14,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
     resourceProjectMap: {},
     enableLocalCache: true,
     cacheTtlHours: 24,
+    translationStatusDefaultLanguageCodes: [],
   });
 
 
@@ -28,6 +29,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
     let newResourceProjectMap: Record<string, string> = {};
     let newEnableLocalCache = true;
     let newCacheTtlHours = 24;
+    let newTranslationStatusDefaultLanguageCodes: string[] = [];
     try {
       const res = await postMessage<ReqGetSettingConfigMessage>({
         type: "MSG_REQ_GET_SETTING_CONFIG"
@@ -39,6 +41,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
         newResourceProjectMap = res?.resourceProjectMap || {};
         newEnableLocalCache = res?.enableLocalCache ?? true;
         newCacheTtlHours = res?.cacheTtlHours ?? 24;
+        newTranslationStatusDefaultLanguageCodes = res?.translationStatusDefaultLanguageCodes || [];
       }
     } catch (e) {
       console.error('err:', e);
@@ -50,6 +53,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
       resourceProjectMap: newResourceProjectMap,
       enableLocalCache: newEnableLocalCache,
       cacheTtlHours: newCacheTtlHours,
+      translationStatusDefaultLanguageCodes: newTranslationStatusDefaultLanguageCodes,
     });
   };
 

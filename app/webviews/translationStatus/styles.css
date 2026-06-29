@@ -18,6 +18,21 @@
   min-width: 220px;
 }
 
+.translation-status-toolbar-secondary,
+.translation-status-toolbar-tertiary {
+  align-items: flex-start;
+}
+
+.translation-status-sheet-input {
+  min-width: 240px;
+  max-width: 360px;
+}
+
+.translation-status-language-select {
+  min-width: 320px;
+  flex: 1;
+}
+
 .translation-status-meta {
   color: var(--vscode-descriptionForeground);
 }
@@ -104,11 +119,13 @@
   border-radius: 999px;
   font-size: 12px;
   line-height: 18px;
+  cursor: default;
 }
 
 .translation-status-pill.done {
   background: rgba(29, 165, 122, 0.18);
   color: #47d7a1;
+  cursor: pointer;
 }
 
 .translation-status-pill.missing {
@@ -131,4 +148,14 @@
 .translation-status-link {
   color: var(--vscode-textLink-foreground);
   word-break: break-all;
+}
+
+.translation-status-pill-toggle {
+  padding: 0;
+}
+
+.translation-status-popover {
+  max-width: 360px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }

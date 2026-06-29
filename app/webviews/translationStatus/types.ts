@@ -30,18 +30,23 @@ export interface TranslationStatusSummary {
 export interface TranslationStatusPayload {
   spreadsheetId: string;
   sheetTitle: string;
+  suggestedSheetTitle: string;
   jiraId: string;
   branchName: string;
   languages: Array<{ code: LanguageCode; label: string }>;
+  selectedLanguageCodes: LanguageCode[];
   items: TranslationStatusItem[];
   summary: TranslationStatusSummary;
 }
 
 export type TranslationStatusIncomingMessage =
-  | { type: 'loading'; forceRefresh?: boolean }
+  | { type: 'loading'; forceRefresh?: boolean; message: string }
   | { type: 'data'; payload: TranslationStatusPayload }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string }
+  | { type: 'defaultLanguagesSaved'; languageCodes: LanguageCode[] };
 
 export type TranslationStatusOutgoingMessage =
   | { type: 'ready' }
-  | { type: 'refresh'; forceRefresh: boolean };
+  | { type: 'refresh'; forceRefresh: boolean; sheetTitle?: string; languageCodes?: LanguageCode[] }
+  | { type: 'saveDefaultLanguages'; languageCodes: LanguageCode[] }
+  | { type: 'openDefaultLanguagesSetting' };
