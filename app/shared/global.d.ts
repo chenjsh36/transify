@@ -9,3 +9,6 @@ type VSCode = {
 declare const vscode: VSCode;
 
 declare const apiUserGender: string;
+
+declare module '*.css';
+declare module '*.less';

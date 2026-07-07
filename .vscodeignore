@@ -13,3 +13,12 @@ vsc-extension-quickstart.md
 screenshot.gif
 
 app
+
+.transify-v2/**
+transify/**
+docs/images/**
+webview-ui/**
+scripts/**
+log/**
+AGENTS.md
+*.vsix

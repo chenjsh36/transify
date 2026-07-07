@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDebounceFn } from 'ahooks';
 import { Form } from 'antd';
-import { WebviewTransifyMap } from '../types/transify';
+import { WebviewTransifyMap, WebviewTranslatorConfigMap } from '../types/transify';
 import { useSettingConfig } from './useSettingConfig';
 
 export interface UseSearchTransifyProps {
   transifyMap: WebviewTransifyMap;
   getTransify: (params: { resources: string[]; collections: string[] }) => void;
+  currentTranslatorConfigPath: string;
+  translatorConfigMap: WebviewTranslatorConfigMap;
 }
 
 export interface Option {
@@ -31,18 +33,51 @@ export interface FilterItem {
 export default function useSearchTransify({
   transifyMap,
   getTransify,
+  currentTranslatorConfigPath,
+  translatorConfigMap,
 }: UseSearchTransifyProps) {
   const [options, setOptions] = useState<Option[]>([]);
   const [form] = Form.useForm<SearchForm>();
   const [filterList, setFilterList] = useState<FilterItem[]>([]);
 
   const { settingConfig } = useSettingConfig({});
+  const currentTranslatorConfig = translatorConfigMap?.[currentTranslatorConfigPath] ?? {};
+
+  const toSortedIds = (ids: string[]) => {
+    return Array.from(new Set(ids.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  };
+
   const resourceSelectOptions = useMemo(() => {
     const fromProject = Object.keys(transifyMap?.resource ?? {});
+    const fromConfig = [
+      ...(currentTranslatorConfig.resources ?? []),
+      ...(currentTranslatorConfig.lazyResources ?? []),
+    ];
     const fromSetting = Object.keys(settingConfig?.resourceProjectMap ?? {});
-    const dedup = new Set<string>([...fromProject, ...fromSetting].filter(Boolean));
-    return Array.from(dedup).sort((a, b) => a.localeCompare(b));
-  }, [settingConfig?.resourceProjectMap, transifyMap?.resource]);
+    return toSortedIds([...fromConfig, ...fromProject, ...fromSetting]);
+  }, [
+    currentTranslatorConfig.resources,
+    currentTranslatorConfig.lazyResources,
+    settingConfig?.resourceProjectMap,
+    transifyMap?.resource,
+  ]);
+
+  const collectionSelectOptions = useMemo(() => {
+    const fromProject = Object.keys(transifyMap?.collection ?? {});
+    const fromConfig = [
+      ...(currentTranslatorConfig.collections ?? []),
+      ...(currentTranslatorConfig.lazyCollections ?? []),
+      ...(currentTranslatorConfig.utmCollections ?? []),
+      ...(currentTranslatorConfig.utmLazyCollections ?? []),
+    ];
+    return toSortedIds([...fromConfig, ...fromProject]);
+  }, [
+    currentTranslatorConfig.collections,
+    currentTranslatorConfig.lazyCollections,
+    currentTranslatorConfig.utmCollections,
+    currentTranslatorConfig.utmLazyCollections,
+    transifyMap?.collection,
+  ]);
 
   const updateFilterList = () => {
     const { resource, search, filterBy } = form.getFieldsValue(true);
@@ -143,7 +178,6 @@ export default function useSearchTransify({
   );
 
   useEffect(() => {
-    const { collection } = transifyMap;
     const newOptions: Option[] = [];
     // Merge in resources from settings (resourceProjectMap) for UTM-migrated projects
     resourceSelectOptions.forEach((id: string) => {
@@ -152,7 +186,7 @@ export default function useSearchTransify({
         value: `resource-${id}`,
       });
     });
-    Object.keys(collection).forEach((id: string) => {
+    collectionSelectOptions.forEach((id: string) => {
       newOptions.push({
         label: `Collection: ${id}`,
         value: `collection-${id}`,
@@ -160,7 +194,7 @@ export default function useSearchTransify({
     });
     setOptions(newOptions);
     debouceUpdateFilterList();
-  }, [transifyMap, debouceUpdateFilterList, resourceSelectOptions]);
+  }, [collectionSelectOptions, debouceUpdateFilterList, resourceSelectOptions]);
 
 
   useEffect(() => {

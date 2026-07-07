@@ -21,7 +21,9 @@ export function reqGetUtmCollectionTranslations({
   cdnPrefix?: string;
   timestamp?: number | string;
 }) {
-  const lang = (languageCode || 'en').toLowerCase();
+  // 对于 utm collection 来说并不存在 default lang 场景，因此当判断是 default 时需要给个默认的 lang en
+  // 拼接 url 详见：https://confluence.shopee.io/display/SPCFE/UTM+Compatible+SDKs
+  const lang = (languageCode || 'en').toLowerCase() === 'def' ? 'en' : (languageCode || 'en').toLowerCase();
   const tsPart = timestamp !== undefined && timestamp !== null && `${timestamp}`.length
     ? `.${timestamp}`
     : '';

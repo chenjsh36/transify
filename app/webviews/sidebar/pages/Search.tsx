@@ -73,6 +73,8 @@ export default function Search() {
   const { debouceUpdateFilterList, form, filterList, options, searchTerm, filterBy } = useSearchTransify({
     transifyMap,
     getTransify,
+    currentTranslatorConfigPath,
+    translatorConfigMap,
   });
 
   useEffect(() => {

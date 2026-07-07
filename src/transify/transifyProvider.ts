@@ -235,12 +235,12 @@ export class TransifyProvider {
         );
         return;
       }
-      errors.push(error?.message || `Get collection [${collectionId}] translations failed.`);
+      errors.push(`Get collection [${collectionId}] translations failed: ${error?.message}`);
     });
 
     return {
       parsedCollections,
-      errorMessage: errors.join(' '),
+      errorMessage: errors.join('. '),
     };
   }
 

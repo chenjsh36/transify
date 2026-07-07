@@ -2,12 +2,14 @@
   "compilerOptions": {
     "module": "ESNext",
     "allowSyntheticDefaultImports": true,
-    "moduleResolution": "node",
-    "target": "ES5",
+    "moduleResolution": "bundler",
+    "target": "ES2017",
     "jsx": "react",
     "sourceMap": true,
     "experimentalDecorators": true,
-    "lib": ["dom", "ES2015"],
+    "lib": ["dom", "ES2017"],
+    "types": ["node"],
+    "skipLibCheck": true,
     "strict": true
   }
 }

@@ -1,0 +1,1028 @@
+<h1>Transify Codex Skill 技术方案</h1>
+
+<h2>背景</h2>
+
+<p><code>transify-vscode-extension</code> 里已经沉淀了多条有价值的 Transify 工作流：</p>
+
+<ul>
+<li>从项目配置中发现 translator resources 和 UTM collections。
+</li>
+<li>从 Transify resource API 和 UTM CDN 拉取翻译。
+</li>
+<li>按 key 或翻译内容搜索。
+</li>
+<li>新增或更新 Transify key。
+</li>
+<li>生成 plural key 变体。
+</li>
+<li>将新增或更新的 key 同步到 Google Sheets。
+</li>
+<li>跨语言检查翻译完成状态。
+</li>
+<li>维护本地 <code>.transify-v2</code> 翻译缓存。
+</li>
+</ul>
+
+<p>这些能力当前被包在 VS Code 插件 UI 里。本文目标是把其中可复用的平台操作抽取成 Codex skill，让 Codex 可以直接调用，不依赖 VS Code command、webview 或插件 settings。</p>
+
+<h2>目标</h2>
+
+<p>创建一个 <code>transify-agent</code> Codex skill，让 Codex 可以通过自然语言完成 Transify 相关任务：</p>
+
+<ul>
+<li>搜索项目中的翻译 key。
+</li>
+<li>新增或更新翻译 key。
+</li>
+<li>从 JSON 批量新增 key。
+</li>
+<li>生成并新增 plural keys。
+</li>
+<li>从本地仓库配置中发现 Transify resources。
+</li>
+<li>拉取并缓存 resources 和 UTM collections 的翻译。
+</li>
+<li>读取和更新翻译流程使用的 Google Sheets。
+</li>
+<li>检查需求 key 的翻译完成状态。
+</li>
+<li>输出缺失 key、缺失翻译、Sheet 同步结果等可行动报告。
+</li>
+<li>首次需要实时查询但没有 Transify token 时，引导用户提供 token，并默认保存到全局配置，后续 workspace 可复用。
+</li>
+</ul>
+
+<p>该 skill 应可跨项目使用，不绑定 <code>transify-vscode-extension</code> 仓库。</p>
+
+<h2>非目标</h2>
+
+<ul>
+<li>不迁移 VS Code sidebar UI。
+</li>
+<li>不迁移 hover provider 行为。
+</li>
+<li>不依赖 VS Code settings、<code>vscode.SecretStorage</code> 或 webview postMessage。
+</li>
+<li>不要求安装原 VS Code 插件。
+</li>
+<li>不实现完整 Transify 平台客户端，只覆盖当前高频工作流。
+</li>
+<li>不在用户意图不明确时静默写入 Transify 或 Google Sheets。
+</li>
+</ul>
+
+<h2>Skill 命名</h2>
+
+<p>确认使用目录名：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+transify-agent
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>原因：</p>
+
+<ul>
+<li>比 <code>transify</code> 更明确地表达这是面向 Codex/Agent 的独立能力。
+</li>
+<li>与原 VS Code 插件形成边界，避免误解为插件内部目录。
+</li>
+<li>覆盖搜索、新增、同步、状态检查等多种工作流。
+</li>
+</ul>
+
+<h2>预期用户请求</h2>
+
+<p>以下请求应触发该 skill：</p>
+
+<ul>
+<li>“用 transify 查一下 <code>sl_product_name</code>。”
+</li>
+<li>“扫描这个仓库，告诉我它用了哪些 Transify resources。”
+</li>
+<li>“把这些 i18n keys 加到 resource 996。”
+</li>
+<li>“批量把这个 JSON 加到 Transify，并同步到当前 Jira 的 Sheet。”
+</li>
+<li>“检查 <code>SPSL-12345</code> 这个 Sheet 里哪些语言还没翻译。”
+</li>
+<li>“刷新当前项目的 Transify 本地缓存。”
+</li>
+<li>“找出这个代码库里 Transify 不存在的 i18n keys。”
+</li>
+</ul>
+
+<h2>建议 Skill 结构</h2>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+transify-agent/
+├── SKILL.md
+├── agents/
+│   └── openai.yaml
+├── scripts/
+│   ├── transify_cli.mjs
+│   └── lib/
+│       ├── config_discovery.mjs
+│       ├── transify_api.mjs
+│       ├── utm_api.mjs
+│       ├── google_sheets.mjs
+│       ├── local_cache.mjs
+│       ├── key_scan.mjs
+│       └── report.mjs
+└── references/
+    ├── translator-config.md
+    ├── transify-api.md
+    ├── utm-migration.md
+    ├── google-sheet-format.md
+    └── credential-model.md
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p><code>SKILL.md</code> 保持精简。详细 API 契约、配置示例和 Sheet 列规则放到 <code>references/</code> 中。</p>
+
+<h2>能力设计</h2>
+
+<h3>1. 配置发现</h3>
+
+<p>从目标仓库中发现 Transify 项目配置。</p>
+
+<p>输入：</p>
+
+<ul>
+<li><code>--cwd &lt;repo></code>
+</li>
+<li>可选 <code>--resource-project-map &lt;json-or-path></code>
+</li>
+</ul>
+
+<p>搜索模式：</p>
+
+<ul>
+<li><code>**/config/.remote-config.json</code>
+</li>
+<li><code>**/module.json</code>
+</li>
+<li><code>**/localization/tsp/config.js</code>
+</li>
+</ul>
+
+<p>忽略目录：</p>
+
+<ul>
+<li><code>node_modules</code>
+</li>
+<li><code>host</code>
+</li>
+<li>生成产物目录
+</li>
+</ul>
+
+<p>输出：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">json</ac:parameter>
+<ac:plain-text-body><![CDATA[
+{
+  "configs": [
+    {
+      "path": "module-a/module.json",
+      "resources": ["996"],
+      "lazyResources": [],
+      "collections": [],
+      "lazyCollections": [],
+      "utmCollections": ["1452"],
+      "utmLazyCollections": []
+    }
+  ],
+  "fallbackResources": ["996"]
+}
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>规则：</p>
+
+<ul>
+<li>UTM 迁移期内，将 legacy <code>collections</code> 当作 UTM collection IDs 处理。
+</li>
+<li>将 <code>resourceProjectMap</code> 的 keys 合并为兜底 resource 候选。
+</li>
+<li>输出配置路径时保留相对目标仓库的路径。
+</li>
+</ul>
+
+<h3>2. 翻译拉取</h3>
+
+<p>拉取 resources 和 UTM collections 的翻译。</p>
+
+<p>Resource API：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+GET https://transify.seagroup.com/api/resources/{resource}/languagestoken/{languageId}/export/json/?fallback=blank
+Authorization: Token xxx
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>UTM CDN：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+GET https://deo.shopeemobile.com/shopee/stm-sg-live/tsp-default/nonlive/{lang}.col{collectionId}.json
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>输出：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">json</ac:parameter>
+<ac:plain-text-body><![CDATA[
+{
+  "resource": {
+    "996": {
+      "key": "translation"
+    }
+  },
+  "collection": {
+    "1452": {
+      "key": "translation"
+    }
+  },
+  "warnings": []
+}
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>规则：</p>
+
+<ul>
+<li>当存在 Transify token 时，resource 查询默认走实时 API，以获取最新翻译，并在成功后更新 <code>.transify-v2</code> cache。
+</li>
+<li>当不存在 Transify token 时，Codex 应先询问用户提供 token；如果用户暂不提供，再兜底读取本地 cache。
+</li>
+<li>当实时 API 失败时，可以兜底读取 stale/fresh cache，但必须在 warning 中说明。
+</li>
+<li>支持 <code>--cache-only</code>，用于用户明确只想离线查询缓存的场景。
+</li>
+<li>对 UTM 中 object/plural 形态的翻译，优先取 <code>one</code> 作为字符串值。
+</li>
+<li>单个 resource 拉取失败时继续拉取其他资源。
+</li>
+<li>有部分可用数据时聚合 warnings，不直接让整个流程失败。
+</li>
+</ul>
+
+<h3>3. 搜索</h3>
+
+<p>在已加载翻译中按 key 或 content 搜索。</p>
+
+<p>输入：</p>
+
+<ul>
+<li><code>--query &lt;text></code>
+</li>
+<li><code>--mode key|content|all</code>
+</li>
+<li>可选 <code>--language &lt;code></code>
+</li>
+<li>实时查询必须提供至少一个 target：<code>--resources &lt;ids></code> 或 <code>--collections &lt;ids></code>
+</li>
+</ul>
+
+<p>说明：</p>
+
+<ul>
+<li>查询某个 key 的最新翻译时，必要输入是 Transify token、resource/collection target 和 transify key。
+</li>
+<li>如果项目配置能自动发现 target，可直接使用发现结果。
+</li>
+<li>如果无法自动发现，且用户没有显式提供 target，Agent 必须先让用户补充 resource ID 或 collection ID，不应默默全量或空查询。
+</li>
+<li>用户补充过的 target 应写入 target 候选缓存，后续缺少 target 时先展示候选列表供用户选择。
+</li>
+</ul>
+
+<p>匹配优先级：</p>
+
+<ol>
+<li>完全匹配
+</li>
+<li>前缀匹配
+</li>
+<li>包含匹配
+</li>
+</ol>
+
+<p>输出应包含：</p>
+
+<ul>
+<li>key
+</li>
+<li>content
+</li>
+<li>来源类型：<code>resource</code> 或 <code>collection</code>
+</li>
+<li>来源 ID
+</li>
+<li>当存在 resource/project 映射时输出 Transify URL
+</li>
+<li>匹配类型
+</li>
+</ul>
+
+<p>查询 key 的默认工作流：</p>
+
+<ol>
+<li>运行 <code>show-config</code> 检查是否已有全局、workspace、环境变量或命令行 token。
+</li>
+<li>运行 <code>discover-config</code> 或读取 <code>show-config.targetCandidates</code> 检查是否已有 resource/collection target。
+</li>
+<li>如果缺 token，先向用户索取 Transify token，并说明会保存到 <code>~/.codex/transify-agent/config.json</code> 供后续复用。
+</li>
+<li>如果缺 target，向用户索取 resource ID 或 collection ID；如果已有 target 候选，列出候选让用户选择。
+</li>
+<li>用户补充 target 后，运行 <code>remember-target</code> 将 target 缓存到全局或 workspace 配置，再执行实时查询。
+</li>
+<li>token 和 target 都具备后，实时查询默认语言 <code>def</code>，也就是 <code>references/languages.json</code> 中 <code>Default</code> 对应的 language id <code>63</code>，并更新 cache。
+</li>
+<li>用户暂不提供 token 时，使用 <code>--cache-only</code> 兜底读取本地 cache，并明确告诉用户结果可能不是最新。
+</li>
+</ol>
+
+<p>Target 记忆策略：</p>
+
+<ul>
+<li><code>remember-target</code> 支持缓存 <code>resource</code> 或 <code>collection</code> target。
+</li>
+<li>推荐将跨 workspace 常用 target 保存到全局配置 <code>~/.codex/transify-agent/config.json</code>。
+</li>
+<li>推荐将项目专属 target 保存到 workspace 配置 <code>&lt;cwd>/.transify-agent/config.json</code>。
+</li>
+<li>target 候选只保存类型、ID、可选 label/project、最后使用时间，不保存 token。
+</li>
+</ul>
+
+<h3>4. 新增或更新 Keys</h3>
+
+<p>按 resource 新增或更新 Transify keys。</p>
+
+<p>输入形态：</p>
+
+<ul>
+<li>单个 key/content
+</li>
+<li>JSON object
+</li>
+<li>plural base key/content
+</li>
+</ul>
+
+<p>Plural suffixes：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+__zero
+__one
+__two
+__few
+__many
+__other
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>Resource API：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+POST https://transify.seagroup.com/api/resources/{resource}/languagestoken/import/json
+Authorization: Token xxx
+multipart file: transifyKeyMapStr.json
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>规则：</p>
+
+<ul>
+<li>必须显式指定 resource ID。
+</li>
+<li>写入远端数据的操作必须来自明确的用户意图。
+</li>
+<li>校验 batch JSON 必须是 plain object，且 value 均为 string。
+</li>
+<li>默认每次 batch 上限 50 个 keys，与插件行为一致。
+</li>
+<li>当 cache 或 live data 可用时，报告已存在 keys。
+</li>
+</ul>
+
+<h3>5. Google Sheet 读取和更新</h3>
+
+<p>读取和更新翻译流程使用的 Google Sheets。</p>
+
+<p>推荐凭证优先级：</p>
+
+<ol>
+<li><code>GOOGLE_APPLICATION_CREDENTIALS</code> 指向 service account JSON 路径。
+</li>
+<li><code>TRANSIFY_GOOGLE_CREDENTIALS_JSON</code> 提供原始 service account JSON。
+</li>
+<li>用户提供的 OAuth token 路径。
+</li>
+<li>如果没有凭证，只生成 rows/report，跳过写入。
+</li>
+</ol>
+
+<p>必要权限：</p>
+
+<ul>
+<li>使用 service account 时，需要将目标 spreadsheet 共享给 service account 邮箱。
+</li>
+</ul>
+
+<p>预期行格式：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+Key | Resource URL | Content | Dev | Update Time | Action
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>读取状态输入：</p>
+
+<ul>
+<li><code>spreadsheetId</code>
+</li>
+<li><code>sheetTitle</code>
+</li>
+<li>默认 range：<code>${sheetTitle}!A2:F</code>
+</li>
+</ul>
+
+<p>追加写入输入：</p>
+
+<ul>
+<li>resource ID
+</li>
+<li>key map
+</li>
+<li>action：<code>add</code> 或 <code>update</code>
+</li>
+<li>developer name
+</li>
+<li>update time
+</li>
+<li>可选从 Jira 分支推导出的 sheet title
+</li>
+</ul>
+
+<p>规则：</p>
+
+<ul>
+<li>用户未明确要求时，不创建或更新 Sheet。
+</li>
+<li>目标 sheet 不存在时，仅在 sync workflow 中创建。
+</li>
+<li>读取状态时按 key 去重，后出现的行覆盖先出现的行。
+</li>
+<li>当存在 <code>resourceProjectMap</code> 时，用它生成 resource URL。
+</li>
+</ul>
+
+<h3>6. 翻译状态检查</h3>
+
+<p>检查 Google Sheet 中列出的 keys 的翻译完成状态。</p>
+
+<p>流程：</p>
+
+<ol>
+<li>读取 Sheet rows。
+</li>
+<li>从每行解析 key 和 resource ID。
+</li>
+<li>解析目标语言列表。
+</li>
+<li>按语言拉取 resource translations。
+</li>
+<li>对每个 key 标记已翻译或缺失。
+</li>
+<li>汇总 fully translated、partially translated、untranslated keys。
+</li>
+</ol>
+
+<p>输出：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">json</ac:parameter>
+<ac:plain-text-body><![CDATA[
+{
+  "summary": {
+    "totalKeys": 10,
+    "fullyTranslatedKeys": 6,
+    "partiallyTranslatedKeys": 3,
+    "untranslatedKeys": 1
+  },
+  "items": [
+    {
+      "key": "sl_product_name",
+      "resourceId": "996",
+      "translatedCount": 3,
+      "missingCount": 1,
+      "missingLanguages": ["zh-CN"]
+    }
+  ]
+}
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>规则：</p>
+
+<ul>
+<li>限制并发拉取语言数，初始默认值为 4。
+</li>
+<li>某个语言拉取失败时继续处理其他语言。
+</li>
+<li>按 language/resource 输出 warning。
+</li>
+</ul>
+
+<h3>7. 本地缓存</h3>
+
+<p>维护一个不依赖 VS Code 的可移植本地缓存。</p>
+
+<p>默认缓存目录：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+<target-repo>/.transify-v2/
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>目录结构：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+.transify-v2/
+├── resources/
+│   └── {resourceId}_{language}.json
+├── collections/
+│   └── {collectionId}_{language}.json
+└── meta/
+    ├── resources.json
+    └── collections.json
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>规则：</p>
+
+<ul>
+<li>默认 TTL 为 24 小时。
+</li>
+<li>TTL <code>0</code> 表示立即过期。
+</li>
+<li>使用原子写入。
+</li>
+<li>除非用户要求 force refresh，否则优先使用 fresh cache。
+</li>
+<li>remote fetch 失败时可将 stale cache 作为 fallback，但输出必须标记 stale。
+</li>
+</ul>
+
+<h3>8. 代码库 Key 扫描</h3>
+
+<p>扫描代码库中的 i18n keys，并与 Transify 数据对比。</p>
+
+<p>初始范围：</p>
+
+<ul>
+<li>提取符合常见 i18n key 模式的 quoted strings。
+</li>
+<li>支持用户提供前缀过滤，例如 <code>sl_</code>。
+</li>
+<li>与已拉取的 resource 和 collection maps 对比。
+</li>
+</ul>
+
+<p>输出：</p>
+
+<ul>
+<li>代码中存在且 Transify 中存在的 keys。
+</li>
+<li>代码中存在但 Transify 中缺失的 keys。
+</li>
+<li>Transify 中存在但代码中未发现的 keys，可选。
+</li>
+</ul>
+
+<p>该能力应保持保守，不删除或修改代码。</p>
+
+<h2>CLI 设计</h2>
+
+<p>暴露单一脚本入口：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">bash</ac:parameter>
+<ac:plain-text-body><![CDATA[
+node scripts/transify_cli.mjs <command> [options]
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>Commands：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+discover-config
+show-config
+save-token
+fetch
+search
+add-keys
+read-sheet
+append-sheet
+check-status
+refresh-cache
+scan-code-keys
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>示例：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">bash</ac:parameter>
+<ac:plain-text-body><![CDATA[
+node scripts/transify_cli.mjs discover-config --cwd /path/to/repo
+node scripts/transify_cli.mjs show-config --cwd /path/to/repo --format json
+node scripts/transify_cli.mjs save-token --scope global --token "Token xxx"
+node scripts/transify_cli.mjs search --cwd /path/to/repo --query sl_product_name --language def
+node scripts/transify_cli.mjs add-keys --resource 996 --json ./keys.json
+node scripts/transify_cli.mjs check-status --spreadsheet-id xxx --sheet-title SPSL-12345 --languages en,zh-CN,id
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>所有 command 都应支持 JSON 输出：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">bash</ac:parameter>
+<ac:plain-text-body><![CDATA[
+--format json
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>面向 Codex 直接总结时，可默认输出人类可读文本。</p>
+
+<h2>凭证模型</h2>
+
+<h3>Transify</h3>
+
+<p>优先级：</p>
+
+<ol>
+<li><code>TRANSIFY_TOKEN</code>
+</li>
+<li><code>--token</code>
+</li>
+<li><code>TRANSIFY_AGENT_CONFIG</code> 指向的配置文件
+</li>
+<li>当前 workspace 下的 <code>.transify-agent/config.json</code>
+</li>
+<li>全局配置 <code>~/.codex/transify-agent/config.json</code>
+</li>
+<li>用户在 prompt 中提供的 token，仅用于当前运行
+</li>
+</ol>
+
+<p>预期格式：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">text</ac:parameter>
+<ac:plain-text-body><![CDATA[
+Token xxxxxx
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>禁止将 token 写入生成报告。</p>
+
+<p>Token 记忆策略：</p>
+
+<ul>
+<li>当用户为了实时查询提供 Transify token 时，默认保存到全局配置 <code>~/.codex/transify-agent/config.json</code>，避免切换 workspace 后重复输入。
+</li>
+<li>如果用户明确只想本次使用，则只通过 <code>--token</code> 传入，不写入配置。
+</li>
+<li><code>show-config</code> 只输出 token 是否已配置和来源，不输出 token 原文。
+</li>
+<li><code>save-token</code> 写入全局或 workspace 配置时必须保留已有配置字段，不覆盖无关配置。
+</li>
+</ul>
+
+<h3>本地和全局配置</h3>
+
+<p>支持 workspace 级和全局级配置，避免用户切换 workspace 后重复配置。</p>
+
+<p>推荐配置优先级：</p>
+
+<ol>
+<li>命令行参数和环境变量。
+</li>
+<li><code>TRANSIFY_AGENT_CONFIG</code> 指向的配置文件。
+</li>
+<li>当前 workspace 下的 <code>.transify-agent/config.json</code>。
+</li>
+<li>全局配置 <code>~/.codex/transify-agent/config.json</code>。
+</li>
+</ol>
+
+<p>推荐配置结构：</p>
+
+<ac:structured-macro ac:name="code" ac:schema-version="1">
+<ac:parameter ac:name="language">json</ac:parameter>
+<ac:plain-text-body><![CDATA[
+{
+  "transifyToken": "Token xxxxxx",
+  "resourceProjectMap": {
+    "996": "11"
+  },
+  "targetCandidates": [
+    {
+      "type": "resource",
+      "id": "996",
+      "label": "Seller Listing",
+      "project": "11",
+      "lastUsedAt": "2026-07-01T00:00:00.000Z"
+    }
+  ],
+  "spreadsheetId": "google-spreadsheet-id",
+  "defaultLanguages": ["def", "en", "zh-CN", "id"]
+}
+]]></ac:plain-text-body></ac:structured-macro>
+
+<p>安全规则：</p>
+
+<ul>
+<li>workspace 配置适合项目级 resource map、spreadsheetId、默认语言。
+</li>
+<li>全局配置适合个人 token、Google credential 路径、通用默认项。
+</li>
+<li>写入配置文件前应确认目标位置，避免把个人 token 写进项目仓库。
+</li>
+</ul>
+
+<h3>Google Sheets</h3>
+
+<p>优先级：</p>
+
+<ol>
+<li><code>GOOGLE_APPLICATION_CREDENTIALS</code>
+</li>
+<li><code>TRANSIFY_GOOGLE_CREDENTIALS_JSON</code>
+</li>
+<li><code>TRANSIFY_GOOGLE_TOKEN_PATH</code>
+</li>
+<li><code>TRANSIFY_AGENT_CONFIG</code> 或 <code>~/.codex/transify-agent/config.json</code> 中的 Google 凭证路径
+</li>
+</ol>
+
+<p>自动化场景优先使用 service account。</p>
+
+<p>缺少凭证时：</p>
+
+<ul>
+<li>读写类 command 应失败并输出清晰的凭证说明。
+</li>
+<li>不依赖 Google API 的规划和报告类 command 应继续可用。
+</li>
+</ul>
+
+<p>Sheet 创建策略：</p>
+
+<ul>
+<li>当用户明确执行 sync/append workflow，且目标 sheet 不存在时，允许自动创建缺失 sheet。
+</li>
+<li>自动创建前应在输出中说明 spreadsheetId、sheetTitle 和即将写入的 rows 数量。
+</li>
+<li>只读 status check 不应创建 sheet。
+</li>
+</ul>
+
+<h2>Skill Instructions 草稿</h2>
+
+<p><code>SKILL.md</code> 应指导 Codex：</p>
+
+<ol>
+<li>识别用户意图：discover、search、add、sync、status、cache 或 scan。
+</li>
+<li>对 search/fetch/status 这类需要最新 Transify 数据的任务，先运行 <code>show-config</code> 判断是否已有 Transify token。
+</li>
+<li>已有 token 时直接实时查询；没有 token 时先询问用户提供 token，并默认保存到全局配置。
+</li>
+<li>用户暂不提供 token 时才兜底读取 cache，并明确说明结果可能不是最新。
+</li>
+<li>判断操作是只读还是写入远端数据。
+</li>
+<li>只读任务直接运行对应脚本；写入任务确认用户已明确要求写入，并识别目标 resource/sheet。
+</li>
+<li>优先使用 JSON script output，便于稳定解析。
+</li>
+<li>清晰总结结果和 warnings，禁止暴露 token 或原始 credential 内容。
+</li>
+</ol>
+
+<h2>实现计划</h2>
+
+<h3>Phase 1：只读核心能力</h3>
+
+<ul>
+<li>创建正式 skill scaffold，包含 <code>SKILL.md</code>、<code>agents/openai.yaml</code>、<code>scripts</code> 和 <code>references</code>。
+</li>
+<li>实现配置发现。
+</li>
+<li>实现 <code>show-config</code> 和 <code>save-token</code>。
+</li>
+<li>实现 Transify resource fetch。
+</li>
+<li>实现 UTM collection fetch。
+</li>
+<li>实现 local cache read/write。
+</li>
+<li>实现 search。
+</li>
+</ul>
+
+<p>验证：</p>
+
+<ul>
+<li>对当前仓库运行 config discovery。
+</li>
+<li>使用 mock 或 fixture translations 测试 fetch。
+</li>
+<li>搜索 fixture data。
+</li>
+<li>验证无 token 时提示路径清晰，有 token 时优先实时查询。
+</li>
+<li>验证 cache TTL 行为。
+</li>
+</ul>
+
+<h3>Phase 2：写入 Transify Keys</h3>
+
+<ul>
+<li>实现 <code>add-keys</code>。
+</li>
+<li>支持 single key、batch JSON 和 plural key generation。
+</li>
+<li>增加 dry-run mode。
+</li>
+<li>当 cache/live data 可用时增加 existing key detection。
+</li>
+</ul>
+
+<p>验证：</p>
+
+<ul>
+<li>单元测试 payload generation。
+</li>
+<li>无网络 dry-run 测试。
+</li>
+<li>live test 仅使用测试 resource；如需使用生产 resource，必须由用户明确指定目标。
+</li>
+</ul>
+
+<h3>Phase 3：Google Sheets</h3>
+
+<ul>
+<li>实现 service account auth。
+</li>
+<li>实现 range 读取。
+</li>
+<li>实现 append rows。
+</li>
+<li>实现 sheet existence check 和可选创建。
+</li>
+</ul>
+
+<p>验证：</p>
+
+<ul>
+<li>用 fixture 测试 row parsing。
+</li>
+<li>live read/write 默认使用测试 spreadsheet；如需使用生产 spreadsheet，必须由用户明确指定目标。
+</li>
+</ul>
+
+<h3>Phase 4：翻译状态检查</h3>
+
+<ul>
+<li>基于 sheet rows 实现 status check。
+</li>
+<li>按并发限制拉取多语言。
+</li>
+<li>输出 JSON 和 Markdown reports。
+</li>
+</ul>
+
+<p>验证：</p>
+
+<ul>
+<li>使用 fixture sheet rows 和 fixture translations。
+</li>
+<li>live status check 可直接执行只读检查；如涉及受限 spreadsheet，按凭证和访问权限处理。
+</li>
+</ul>
+
+<h3>Phase 5：代码 Key 扫描</h3>
+
+<ul>
+<li>实现保守 key scanner。
+</li>
+<li>对比代码 keys 和 Transify data。
+</li>
+<li>增加 prefix 和 glob filters。
+</li>
+</ul>
+
+<p>验证：</p>
+
+<ul>
+<li>对当前仓库和一个目标业务仓库各运行一次。
+</li>
+</ul>
+
+<h2>验证策略</h2>
+
+<p>采用分层验证：</p>
+
+<ul>
+<li>静态验证：对最终 skill folder 运行 <code>quick_validate.py</code>。
+</li>
+<li>单元验证：对 fixtures 运行 script commands。
+</li>
+<li>Dry-run 验证：不联网，仅构造 payload。
+</li>
+<li>Live 验证：默认使用测试 resource/spreadsheet；如需写入生产目标，必须由用户明确指定目标。
+</li>
+<li>Forward testing：让独立 agent 在真实只读任务上使用该 skill。
+</li>
+</ul>
+
+<h2>风险和应对</h2>
+
+<table>
+<tbody>
+<tr>
+<th>风险</th>
+<th>影响</th>
+<th>应对</th>
+</tr>
+<tr>
+<td>Transify API 变化</td>
+<td>fetch/add 失败</td>
+<td>在 <code>references/transify-api.md</code> 中维护 endpoint 文档；报告 status code 和 URL shape，但不暴露 token</td>
+</tr>
+<tr>
+<td>缺少 token 时误把 cache 当最新数据</td>
+<td>用户看到过期翻译</td>
+<td>search/fetch 前先检查 token；无 token 时询问用户；cache fallback 必须标记非实时</td>
+</tr>
+<tr>
+<td>Google 凭证设置复杂</td>
+<td>Sheet 能力不易使用</td>
+<td>优先 service account，并明确记录环境变量和全局配置路径</td>
+</tr>
+<tr>
+<td>误写生产数据</td>
+<td>写错 keys 或 Sheet rows</td>
+<td>要求明确写入意图；支持 dry-run；写入前总结目标 resource/sheet</td>
+</tr>
+<tr>
+<td>UTM 迁移语义不清</td>
+<td>collection 翻译缺失</td>
+<td>将 legacy <code>collections</code> 作为 UTM collections 处理；清晰报告 source type</td>
+</tr>
+<tr>
+<td>缓存过期</td>
+<td>搜索或状态结果不准确</td>
+<td>使用 TTL metadata、force refresh option、stale markers</td>
+</tr>
+<tr>
+<td>Token 泄漏</td>
+<td>安全风险</td>
+<td>禁止打印 Authorization headers 或 credential JSON</td>
+</tr>
+</tbody>
+</table>
+
+<h2>已确认决策</h2>
+
+<ol>
+<li>最终 skill 名称使用 <code>transify-agent</code>。
+</li>
+<li>支持本地配置和全局配置。workspace 配置使用 <code>.transify-agent/config.json</code>，全局配置使用 <code>~/.codex/transify-agent/config.json</code>，并支持 <code>TRANSIFY_AGENT_CONFIG</code> 指定自定义路径。
+</li>
+<li>Google Sheet 写入允许自动创建缺失 sheet，但只在用户明确执行 sync/append workflow 时创建。
+</li>
+<li>status check 的 canonical language list 从现有插件复制初始版本，并在 <code>transify-agent</code> skill references 中单独维护；后续 skill 与插件代码完全独立，不再依赖插件实现。
+</li>
+<li>“live mutation command” 指会真实修改远端数据的命令，例如写入 Transify key、append Google Sheet、创建 Sheet。策略是：用户已经明确要求执行写入时，不需要额外二次确认；但执行前必须识别并说明目标 resource/sheet，支持 dry-run 用于高风险场景。
+</li>
+<li>查询 key 翻译时，优先使用已保存 token 实时查询；没有 token 时询问用户，并默认保存到全局配置；用户不提供时才兜底读取本地 cache。
+</li>
+</ol>
+
+<h2>初始建议</h2>
+
+<p>先构建一个 <code>transify-agent</code> skill，而不是拆成多个小 skill。Skill body 保持精简，细节通过 references 渐进加载。将 scripts 作为稳定接口，让 Codex 可以直接调用平台能力，而不需要把大量实现细节加载进上下文。</p>
+
+<p>建议从 Phase 1 开始。它能先提供搜索、配置发现和缓存等立即可用的只读价值，同时避免第一轮引入写入风险。</p>

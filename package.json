@@ -3,7 +3,7 @@
   "name": "transify-v2",
   "displayName": "Transify V2",
   "description": "Shopee Transify VS Code extension with UTM support, local cache, Google Sheets sync, and translation status panel",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "engines": {
     "vscode": "^1.58.0",
     "node": ">=20.0.0",
@@ -136,8 +136,9 @@
   },
   "scripts": {
     "check:node": "node ./scripts/check-node.js",
+    "clean": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\"",
     "vscode:prepublish": "npm run compile",
-    "precompile": "node ./scripts/check-node.js",
+    "precompile": "npm-run-all check:node clean",
     "compile": "npm-run-all compile:*",
     "compile:extension": "tsc -p ./",
     "compile:view": "webpack --mode development",
@@ -160,6 +161,7 @@
     "@typescript-eslint/eslint-plugin": "^4.9.0",
     "@typescript-eslint/parser": "^4.9.0",
     "@vscode/test-electron": "^2.1.5",
+    "@vscode/vsce": "^3.9.2",
     "css-loader": "^5.0.1",
     "electron-rebuild": "^3.2.9",
     "eslint": "^7.15.0",
@@ -172,7 +174,7 @@
     "prettier": "^2.2.1",
     "style-loader": "^2.0.0",
     "ts-loader": "^8.0.15",
-    "typescript": "^4.1.2",
+    "typescript": "^6.0.3",
     "vscode-test": "^1.4.1",
     "webpack": "^5.21.1",
     "webpack-cli": "^4.5.0"
