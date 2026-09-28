@@ -21,7 +21,7 @@ export const getEnableLocalCache = (): boolean => {
   const config = vscode.workspace
     .getConfiguration('transify')
     .get('enableLocalCache') as boolean | undefined;
-  return config ?? true;
+  return config ?? false;
 };
 
 export const getCacheTtlHours = (): number => {

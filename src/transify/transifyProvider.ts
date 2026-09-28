@@ -52,7 +52,7 @@ export interface TranslatorConfigMap {
 }
 
 export class TransifyProvider {
-  public inited?: boolean;
+  public inited = false;
   public transifyMap: TransifyMap = {
     resource: {},
     collection: {},
@@ -72,11 +72,6 @@ export class TransifyProvider {
   };
   public keyPrefix: string = '';
   public currentLanguage: LanguageCode = DEFAULT_LANGUAGE_CODE;
-
-  constructor() {
-    this.inited = false;
-    this.initTransify();
-  }
 
   public updateTransifyMap(resource: string, transifyKeyMap: TransifyKeyMap) {
     this.transifyMap.resource[resource] = transifyKeyMap;
@@ -247,13 +242,18 @@ export class TransifyProvider {
   private async loadResourcesWithCache(
     resourceIds: string[],
     forceRefresh = false,
-    language: LanguageCode = this.currentLanguage
+    language: LanguageCode = this.currentLanguage,
+    writeCache = true
   ): Promise<{ parsedResources: Record<string, TransifyKeyMap>; success: boolean; errorMessage: string }> {
     const parsedResources: Record<string, TransifyKeyMap> = {};
     let fetchIds = [...resourceIds];
 
     if (!forceRefresh && resourceIds.length) {
-      const cachedResources = await this.localCache.readResourceCaches(resourceIds, language);
+      const cachedResources = await this.localCache.readResourceCaches(
+        resourceIds,
+        language,
+        writeCache
+      );
       fetchIds = [];
       resourceIds.forEach(resourceId => {
         const cached = cachedResources[resourceId];
@@ -271,7 +271,9 @@ export class TransifyProvider {
       const remoteResult = await this.fetchRemoteResources(fetchIds, language);
       if (Object.keys(remoteResult.parsedResources).length) {
         Object.assign(parsedResources, remoteResult.parsedResources);
-        await this.localCache.writeResourceCaches(language, remoteResult.parsedResources);
+        if (writeCache) {
+          await this.localCache.writeResourceCaches(language, remoteResult.parsedResources);
+        }
       }
       errorMessage = remoteResult.errorMessage;
     }
@@ -285,13 +287,18 @@ export class TransifyProvider {
 
   private async loadCollectionsWithCache(
     collectionIds: string[],
-    forceRefresh = false
+    forceRefresh = false,
+    writeCache = true
   ): Promise<{ parsedCollections: Record<string, TransifyKeyMap>; success: boolean; errorMessage: string }> {
     const parsedCollections: Record<string, TransifyKeyMap> = {};
     let fetchIds = [...collectionIds];
 
     if (!forceRefresh && collectionIds.length) {
-      const cachedCollections = await this.localCache.readCollectionCaches(collectionIds, this.currentLanguage);
+      const cachedCollections = await this.localCache.readCollectionCaches(
+        collectionIds,
+        this.currentLanguage,
+        writeCache
+      );
       fetchIds = [];
       collectionIds.forEach(collectionId => {
         const cached = cachedCollections[collectionId];
@@ -309,7 +316,9 @@ export class TransifyProvider {
       const remoteResult = await this.fetchRemoteCollections(fetchIds);
       if (Object.keys(remoteResult.parsedCollections).length) {
         Object.assign(parsedCollections, remoteResult.parsedCollections);
-        await this.localCache.writeCollectionCaches(this.currentLanguage, remoteResult.parsedCollections);
+        if (writeCache) {
+          await this.localCache.writeCollectionCaches(this.currentLanguage, remoteResult.parsedCollections);
+        }
       }
       errorMessage = remoteResult.errorMessage;
     }
@@ -321,7 +330,16 @@ export class TransifyProvider {
     };
   }
 
-  public async initTransify(forceUpdate?: boolean, language?: string, forceRefresh?: boolean) {
+  public initTransifyForStartup() {
+    return this.initTransify(false, undefined, false, { writeCache: false });
+  }
+
+  public async initTransify(
+    forceUpdate?: boolean,
+    language?: string,
+    forceRefresh?: boolean,
+    { writeCache = true }: { writeCache?: boolean } = {}
+  ) {
     let success = true;
     let errorMessage = '';
     this.currentLanguage = (language as LanguageCode) ?? this.currentLanguage;
@@ -341,6 +359,7 @@ export class TransifyProvider {
         const res = await this.getCollectionsAndResources({
           translatorConfig: this.currentTranslatorConfig,
           forceRefresh,
+          writeCache,
         });
         success = res.success;
         errorMessage = res.errorMessage;
@@ -691,9 +710,11 @@ export class TransifyProvider {
   public async getCollectionsAndResources({
     translatorConfig,
     forceRefresh = false,
+    writeCache = true,
   }: {
     translatorConfig: TranslatorConfig;
     forceRefresh?: boolean;
+    writeCache?: boolean;
   }) {
     let success = false;
 
@@ -718,8 +739,17 @@ export class TransifyProvider {
       ].filter(Boolean))
     );
 
-    const resourceResult = await this.loadResourcesWithCache(allResources, forceRefresh, this.currentLanguage);
-    const collectionResult = await this.loadCollectionsWithCache(allUtmCollections, forceRefresh);
+    const resourceResult = await this.loadResourcesWithCache(
+      allResources,
+      forceRefresh,
+      this.currentLanguage,
+      writeCache
+    );
+    const collectionResult = await this.loadCollectionsWithCache(
+      allUtmCollections,
+      forceRefresh,
+      writeCache
+    );
 
     this.transifyMap.collection = {
       ...this.transifyMap.collection,

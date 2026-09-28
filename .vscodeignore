@@ -1,5 +1,6 @@
 .vscode/**
 .vscode-test/**
+.omx/**
 out/test/**
 src/**
 test/**

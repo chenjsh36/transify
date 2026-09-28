@@ -28,12 +28,20 @@ export interface CacheReadResult {
 }
 
 export class TransifyLocalCache {
-  public async readResourceCaches(resourceIds: string[], language: string): Promise<Record<string, CacheReadResult>> {
-    return this.readCaches(RESOURCES_DIR, resourceIds, language);
+  public async readResourceCaches(
+    resourceIds: string[],
+    language: string,
+    repairMeta = true
+  ): Promise<Record<string, CacheReadResult>> {
+    return this.readCaches(RESOURCES_DIR, resourceIds, language, repairMeta);
   }
 
-  public async readCollectionCaches(collectionIds: string[], language: string): Promise<Record<string, CacheReadResult>> {
-    return this.readCaches(COLLECTIONS_DIR, collectionIds, language);
+  public async readCollectionCaches(
+    collectionIds: string[],
+    language: string,
+    repairMeta = true
+  ): Promise<Record<string, CacheReadResult>> {
+    return this.readCaches(COLLECTIONS_DIR, collectionIds, language, repairMeta);
   }
 
   public async writeResourceCaches(language: string, dataById: Record<string, TransifyKeyMap>): Promise<void> {
@@ -134,7 +142,8 @@ export class TransifyLocalCache {
   private async readCaches(
     kind: CacheKind,
     ids: string[],
-    language: string
+    language: string,
+    repairMeta: boolean
   ): Promise<Record<string, CacheReadResult>> {
     const results: Record<string, CacheReadResult> = {};
     if (!ids.length) {
@@ -183,7 +192,7 @@ export class TransifyLocalCache {
       }
     }
 
-    if (metaChanged) {
+    if (metaChanged && repairMeta) {
       await this.writeMeta(kind, meta);
     }
 

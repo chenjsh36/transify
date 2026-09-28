@@ -6,6 +6,23 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-09-28
+
+### Changed
+- Make `npm run build` increment the patch version before packaging the VSIX
+- Add `npm run package:vsix` for packaging the current version without incrementing it
+- Use the Marketplace version badge in README to avoid stale hard-coded versions
+
+## [1.1.2] - 2026-09-28
+
+### Changed
+- Disable workspace local cache by default
+- Load translations during workspace startup without creating or updating local cache files
+- Exclude local OMX runtime state from the VSIX package
+
+### Fixed
+- Allow Add Key form action buttons to wrap instead of overflowing narrow sidebars
+
 ## [1.1.0] - 2026-06-29
 ### Added
 - Add workspace local cache under `.transify-v2/`, with per-resource / per-collection and per-language cache files

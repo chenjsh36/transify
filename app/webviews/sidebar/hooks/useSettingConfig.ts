@@ -12,7 +12,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
     keyPrefix: '',
     spreadsheetId: '',
     resourceProjectMap: {},
-    enableLocalCache: true,
+    enableLocalCache: false,
     cacheTtlHours: 24,
     translationStatusDefaultLanguageCodes: [],
   });
@@ -27,7 +27,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
     let newKeyPrefix = '';
     let newSpreadsheetId = '';
     let newResourceProjectMap: Record<string, string> = {};
-    let newEnableLocalCache = true;
+    let newEnableLocalCache = false;
     let newCacheTtlHours = 24;
     let newTranslationStatusDefaultLanguageCodes: string[] = [];
     try {
@@ -39,7 +39,7 @@ export function useSettingConfig({ gid }: UseSettingConfigProps) {
         newKeyPrefix = res?.keyPrefix;
         newSpreadsheetId = res?.spreadsheetId;
         newResourceProjectMap = res?.resourceProjectMap || {};
-        newEnableLocalCache = res?.enableLocalCache ?? true;
+        newEnableLocalCache = res?.enableLocalCache ?? false;
         newCacheTtlHours = res?.cacheTtlHours ?? 24;
         newTranslationStatusDefaultLanguageCodes = res?.translationStatusDefaultLanguageCodes || [];
       }

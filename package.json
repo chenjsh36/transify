@@ -3,7 +3,7 @@
   "name": "transify-v2",
   "displayName": "Transify V2",
   "description": "Shopee Transify VS Code extension with UTM support, local cache, Google Sheets sync, and translation status panel",
-  "version": "1.1.1",
+  "version": "1.1.3",
   "engines": {
     "vscode": "^1.58.0",
     "node": ">=20.0.0",
@@ -28,7 +28,10 @@
     "onView:transifySideBar",
     "onCommand:transify.showAddPannel",
     "onCommand:transify.getTransifyKeys",
-    "onCommand:transify.openTranslationStatus"
+    "onCommand:transify.openTranslationStatus",
+    "onCommand:transify.google.drive.files",
+    "onCommand:transify.google.clearCredentialsToken",
+    "onCommand:transify.google.configureCredentials"
   ],
   "main": "./out/src/extension.js",
   "contributes": {
@@ -83,7 +86,7 @@
         },
         "transify.enableLocalCache": {
           "type": "boolean",
-          "default": true,
+          "default": false,
           "description": "Enable local translation cache files under .transify-v2."
         },
         "transify.cacheTtlHours": {
@@ -149,7 +152,9 @@
     "lint": "eslint src --ext ts",
     "test": "node ./out/test/runTest.js",
     "prebuild": "node ./scripts/check-node.js",
-    "build": "vsce package"
+    "version:patch": "npm version patch --no-git-tag-version",
+    "package:vsix": "vsce package",
+    "build": "npm run version:patch && npm run package:vsix"
   },
   "devDependencies": {
     "@types/archiver": "3.1.0",

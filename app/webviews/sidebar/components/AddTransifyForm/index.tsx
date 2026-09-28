@@ -590,7 +590,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               if (keyType === TransifyKeyTypeEnum.Batch) {
                 return (
                   <Form.Item>
-                    <Space>
+                    <Space wrap className="add-transify-form-actions">
                       <Button
                         type="primary"
                         disabled={!resourceId || !batchJsonValid}
@@ -612,7 +612,7 @@ export default function AddTransifyForm(props: AddTransifyFormProps) {
               // Normal 和 Plural 模式下显示两个按钮
               return (
                 <Form.Item>
-                  <Space>
+                  <Space wrap className="add-transify-form-actions">
                     <Button
                       type="primary"
                       disabled={!resourceId || !!keyExist}

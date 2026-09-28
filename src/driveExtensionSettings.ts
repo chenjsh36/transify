@@ -46,7 +46,7 @@ export class DriveExtensionSettings {
   }
 
   getEnableLocalCache(): boolean {
-    return settingsGroup().get<boolean>(ENABLE_LOCAL_CACHE, true);
+    return settingsGroup().get<boolean>(ENABLE_LOCAL_CACHE, false);
   }
 
   getCacheTtlHours(): number {

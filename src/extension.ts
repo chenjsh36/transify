@@ -65,7 +65,8 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand(Commands.OPEN_TRANSLATION_STATUS, () => {
+    vscode.commands.registerCommand(Commands.OPEN_TRANSLATION_STATUS, async () => {
+      await transifyProvider.initTransify();
       TranslationStatusPanel.show(context, translationStatusProvider);
     })
   );
@@ -109,6 +110,9 @@ export function activate(context: vscode.ExtensionContext) {
       // }
     })
   );
+
+  // Load translations for hover and commands without creating or updating workspace cache files.
+  void transifyProvider.initTransifyForStartup();
 
   // Removed automatic credentials check on startup
   // Credentials will be checked when user enables Google Sheet sync

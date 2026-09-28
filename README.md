@@ -6,7 +6,7 @@
 
 <a id="en"></a>
 
-[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://marketplace.visualstudio.com/items?itemName=litou.transify-v2)
+[![Version](https://img.shields.io/visual-studio-marketplace/v/litou.transify-v2?label=version)](https://marketplace.visualstudio.com/items?itemName=litou.transify-v2)
 [![VS Code](https://img.shields.io/badge/VS%20Code-1.58%2B-blue.svg)](https://code.visualstudio.com/)
 
 <p align="center">
@@ -66,7 +66,7 @@ For more advanced features, you can configure the following optional settings:
 | `transify.keyPrefix` | Default key prefix for your team | `sl_` |
 | `transify.spreadsheetId` | Google Sheets ID for syncing translations and translation status | `1abc...xyz` |
 | `transify.resourceProjectMap` | Map resource IDs to project names | `{"resourceId": "projectName"}` |
-| `transify.enableLocalCache` | Enable local translation cache under `.transify-v2/` | `true` |
+| `transify.enableLocalCache` | Enable local translation cache under `.transify-v2/` | `false` |
 | `transify.cacheTtlHours` | Cache TTL in hours | `24` |
 | `transify.translationStatusDefaultLanguageCodes` | Default languages checked in Translation Status | `["en", "zh-CN"]` |
 
@@ -247,6 +247,8 @@ Simply hover over any translation key in your code to see:
 
 ### Using Local Cache
 
+The extension activates and loads translations after workspace startup, but startup loading never writes cache files. Local cache is disabled by default, and `.transify-v2/` is only written during explicit Transify operations when caching is enabled.
+
 1. Enable **`transify.enableLocalCache`**
 2. Optionally set **`transify.cacheTtlHours`**
 3. The extension stores translation data under `.transify-v2/`
@@ -399,7 +401,7 @@ See [LICENSE](./LICENSE) file for details.
 | `transify.keyPrefix` | 团队的默认键前缀 | `sl_` |
 | `transify.spreadsheetId` | 用于同步翻译和翻译状态检查的 Google Sheets ID | `1abc...xyz` |
 | `transify.resourceProjectMap` | 资源 ID 到项目名的映射 | `{"resourceId": "projectName"}` |
-| `transify.enableLocalCache` | 启用 `.transify-v2/` 本地缓存 | `true` |
+| `transify.enableLocalCache` | 启用 `.transify-v2/` 本地缓存 | `false` |
 | `transify.cacheTtlHours` | 本地缓存 TTL，单位小时 | `24` |
 | `transify.translationStatusDefaultLanguageCodes` | Translation Status 默认检查的语言 | `["en", "zh-CN"]` |
 
@@ -548,6 +550,8 @@ See [LICENSE](./LICENSE) file for details.
 5. 查看每个 key 的已翻译语言和缺失语言
 
 ### 使用本地缓存
+
+插件会在 workspace 启动后激活并加载翻译，但启动阶段不会写入缓存文件。本地缓存默认关闭；只有启用缓存并主动使用 Transify 功能时，插件才会写入 `.transify-v2/`。
 
 1. 启用 **`transify.enableLocalCache`**
 2. 按需配置 **`transify.cacheTtlHours`**
